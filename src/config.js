@@ -85,6 +85,10 @@
           PLAYER_HEALTH: 3,
           HIT_COOLDOWN_SECONDS: 1.25
         }),
+        ENERGY_WELLS: Object.freeze([
+          Object.freeze({ id: 'west-spring', label: 'West jade spring', x: 360, y: 530, radius: 32, ENERGY: 24, COOLDOWN_SECONDS: 18 }),
+          Object.freeze({ id: 'east-spring', label: 'East jade spring', x: 952, y: 562, radius: 32, ENERGY: 24, COOLDOWN_SECONDS: 18 })
+        ]),
         REFLECTORS: Object.freeze([
           Object.freeze({ id: 'relay-1', label: 'Relay I', x: 405, y: 315 }),
           Object.freeze({ id: 'relay-2', label: 'Relay II', x: 600, y: 285 }),

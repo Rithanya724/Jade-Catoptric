@@ -1,6 +1,6 @@
 # Jade Catoptric
 
-Phases 4–15 of **Jade Catoptric**: an introductory, timed two-node solar trial and a playable advanced imperial terrace. Level II adds narrow jade-inlaid paths, carved stone structures, four connected relay nodes, four receivers, a three-second delayed shadow hazard, and cracking counterweights while preserving Level I's palette and garden architecture.
+Phases 4–16 of **Jade Catoptric**: an introductory, timed two-node solar trial and a playable advanced imperial terrace. Level II adds narrow jade-inlaid paths, carved stone structures, four connected relay nodes, four receivers, a three-second delayed shadow hazard, cracking counterweights, and limited jade-spring energy recovery while preserving Level I's palette and garden architecture.
 
 ## Project Structure
 

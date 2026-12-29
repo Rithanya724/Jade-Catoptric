@@ -403,6 +403,9 @@
         if (this.catoptric._damageFlash > 0) {
           return `Shadow strike · ${healthText}`;
         }
+        if (this.catoptric.resourceFeedbackTime > 0) {
+          return this.catoptric.resourceFeedback;
+        }
         const unstableWeight = this.catoptric.counterweights.find(
           counterweight => !counterweight.broken &&
             counterweight.stress / counterweight.COLLAPSE_SECONDS >= 0.62
@@ -486,7 +489,7 @@
         ? `${remaining[0]} receiver`
         : `${remaining.slice(0, -1).join(', ')} and ${remaining[remaining.length - 1]} receivers`;
       return this.currentLevel === 2
-        ? `Avoid the delayed shadow and leave cracking stones. Four-node relay · focus the ${targetLabel}.`
+        ? `Avoid the delayed shadow and leave cracking stones. Close the beam at jade springs to restore energy; focus the ${targetLabel}.`
         : `Two-node relay established · focus the ${targetLabel}.`;
     }
 

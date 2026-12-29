@@ -16,6 +16,9 @@
       this.reflectors = [];
       this.receivers = [];
       this.counterweights = [];
+      this.energyWells = [];
+      this.resourceFeedback = '';
+      this.resourceFeedbackTime = 0;
       this.selectedIndex = 0;
       this.player = {
         x: config.PLAYER.SPAWN_X,
@@ -61,6 +64,7 @@
       this._advanceTutorial(trace);
       this._drawSunlight(ctx, trace);
       this._drawShadowHazard(ctx);
+      this._drawEnergyWells(ctx);
       this._drawCounterweights(ctx);
       const tutorialReceiverIndex = this.tutorialStep === 2
         ? 0
@@ -194,6 +198,11 @@
         stress: 0,
         broken: false
       }));
+      this.energyWells = (this.levelConfig.ENERGY_WELLS || []).map(well => ({
+        ...well,
+        cooldown: 0,
+        rearmed: true
+      }));
       this.player.x = this.levelConfig.PLAYER_SPAWN.x;
       this.player.y = this.levelConfig.PLAYER_SPAWN.y;
       this.player.health = this.levelId === 2
@@ -226,8 +235,10 @@
       this.visualTime += dt;
       this._shadowHitCooldown = Math.max(0, this._shadowHitCooldown - dt);
       this._damageFlash = Math.max(0, this._damageFlash - dt);
+      this.resourceFeedbackTime = Math.max(0, this.resourceFeedbackTime - dt);
       this._updatePlayer(dt);
       if (this.levelId === 2) {
+        this._updateEnergyWells(dt);
         this._updateCounterweights(dt);
         this._updateShadowHazard();
       } else {
@@ -343,6 +354,12 @@
         counterweight.stress = 0;
         counterweight.broken = false;
       }
+      for (const well of this.energyWells) {
+        well.cooldown = 0;
+        well.rearmed = true;
+      }
+      this.resourceFeedback = '';
+      this.resourceFeedbackTime = 0;
     }
 
     destroy() {
@@ -814,6 +831,58 @@
           ctx.textAlign = 'center';
           ctx.fillText('CRACKING', x + width / 2, y - 6);
         }
+        ctx.restore();
+      }
+    }
+
+    _updateEnergyWells(dt) {
+      for (const well of this.energyWells) {
+        well.cooldown = Math.max(0, well.cooldown - dt);
+        const distance = Math.hypot(this.player.x - well.x, this.player.y - well.y);
+        if (distance > well.radius * 1.5 && well.cooldown <= 0) {
+          well.rearmed = true;
+        }
+        if (
+          this.shutterOpen ||
+          !well.rearmed ||
+          well.cooldown > 0 ||
+          distance > well.radius ||
+          this.energy >= this.levelConfig.GAMEPLAY.ENERGY_CAPACITY
+        ) {
+          continue;
+        }
+        this.energy = Math.min(
+          this.levelConfig.GAMEPLAY.ENERGY_CAPACITY,
+          this.energy + well.ENERGY
+        );
+        well.rearmed = false;
+        well.cooldown = well.COOLDOWN_SECONDS;
+        this.resourceFeedback = `${well.label} +${well.ENERGY}% energy`;
+        this.resourceFeedbackTime = 2.2;
+      }
+    }
+
+    _drawEnergyWells(ctx) {
+      for (const well of this.energyWells) {
+        const ready = well.cooldown <= 0 && well.rearmed;
+        const pulse = 21 + Math.sin(this.visualTime * 4) * 2;
+        ctx.save();
+        ctx.globalAlpha = ready ? 0.82 : 0.34;
+        ctx.strokeStyle = ready ? 'rgba(144, 230, 199, 0.88)' : 'rgba(144, 230, 199, 0.42)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(well.x, well.y, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(95, 187, 157, 0.18)';
+        ctx.beginPath();
+        ctx.arc(well.x, well.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#c9f3dc';
+        ctx.font = '600 8px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('JADE SPRING', well.x, well.y + 39);
         ctx.restore();
       }
     }
