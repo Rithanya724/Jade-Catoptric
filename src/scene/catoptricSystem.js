@@ -20,8 +20,14 @@
         x: config.PLAYER.SPAWN_X,
         y: config.PLAYER.SPAWN_Y,
         velocityX: 0,
-        velocityY: 0
+        velocityY: 0,
+        health: 3
       };
+      this.hasPlayerMoved = false;
+      this.shadowTrail = [];
+      this.shadow = null;
+      this._shadowHitCooldown = 0;
+      this._damageFlash = 0;
       this.tutorialMarker = {
         x: config.PLAYER.SPAWN_X + 56,
         y: config.PLAYER.SPAWN_Y
@@ -53,6 +59,7 @@
       this.lastTrace = trace;
       this._advanceTutorial(trace);
       this._drawSunlight(ctx, trace);
+      this._drawShadowHazard(ctx);
       const tutorialReceiverIndex = this.tutorialStep === 2
         ? 0
         : this.tutorialStep >= 3
@@ -182,6 +189,14 @@
       }));
       this.player.x = this.levelConfig.PLAYER_SPAWN.x;
       this.player.y = this.levelConfig.PLAYER_SPAWN.y;
+      this.player.health = this.levelId === 2
+        ? this.levelConfig.HAZARD.PLAYER_HEALTH
+        : 3;
+      this.hasPlayerMoved = false;
+      this.shadowTrail = [];
+      this.shadow = null;
+      this._shadowHitCooldown = 0;
+      this._damageFlash = 0;
       this.tutorialStep = levelId === 1 ? 0 : 4;
       this.reset();
     }
@@ -202,7 +217,14 @@
 
     update(dt) {
       this.visualTime += dt;
+      this._shadowHitCooldown = Math.max(0, this._shadowHitCooldown - dt);
+      this._damageFlash = Math.max(0, this._damageFlash - dt);
       this._updatePlayer(dt);
+      if (this.levelId === 2) {
+        this._updateShadowHazard();
+      } else {
+        this.shadow = null;
+      }
       const trace = this._traceBeams();
       this.lastTrace = trace;
       this._advanceTutorial(trace);
@@ -285,6 +307,14 @@
       this.player.y = this.levelConfig.PLAYER_SPAWN.y;
       this.player.velocityX = 0;
       this.player.velocityY = 0;
+      this.player.health = this.levelId === 2
+        ? this.levelConfig.HAZARD.PLAYER_HEALTH
+        : 3;
+      this.hasPlayerMoved = false;
+      this.shadowTrail = [];
+      this.shadow = null;
+      this._shadowHitCooldown = 0;
+      this._damageFlash = 0;
       this.energy = this.levelConfig.GAMEPLAY.ENERGY_CAPACITY;
       this.shutterOpen = false;
       this.finished = false;
@@ -364,6 +394,15 @@
         Y + RADIUS,
         Math.min(Y + HEIGHT - RADIUS, player.y + player.velocityY * dt)
       );
+      if (
+        this.levelId === 2 &&
+        Math.hypot(
+          player.x - this.levelConfig.PLAYER_SPAWN.x,
+          player.y - this.levelConfig.PLAYER_SPAWN.y
+        ) > 4
+      ) {
+        this.hasPlayerMoved = true;
+      }
 
       if (
         this.levelId === 1 &&
@@ -732,6 +771,9 @@
       const pulse = 14 + Math.sin(this.visualTime * 3) * 1.5;
 
       ctx.save();
+      if (this._damageFlash > 0) {
+        ctx.globalAlpha = 0.55 + Math.sin(this.visualTime * 45) * 0.3;
+      }
       const glow = ctx.createRadialGradient(x, y - 2, 2, x, y - 2, pulse * 2);
       glow.addColorStop(0, 'rgba(169, 233, 207, 0.3)');
       glow.addColorStop(1, 'rgba(169, 233, 207, 0)');
@@ -758,6 +800,110 @@
       ctx.beginPath();
       ctx.arc(x, y - 8, 4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    _updateShadowHazard() {
+      const hazard = this.levelConfig.HAZARD;
+      if (!this.hasPlayerMoved) {
+        this.shadowTrail = [];
+        this.shadow = null;
+        return;
+      }
+
+      this.shadowTrail.push({
+        time: this.visualTime,
+        x: this.player.x,
+        y: this.player.y
+      });
+      const targetTime = this.visualTime - hazard.SHADOW_DELAY_SECONDS;
+      while (
+        this.shadowTrail.length > 2 &&
+        this.shadowTrail[1].time < targetTime - hazard.SHADOW_DELAY_SECONDS
+      ) {
+        this.shadowTrail.shift();
+      }
+
+      this.shadow = targetTime >= 0
+        ? this._sampleShadowTrail(targetTime)
+        : null;
+      if (
+        this.shadow &&
+        this._shadowHitCooldown <= 0 &&
+        Math.hypot(this.player.x - this.shadow.x, this.player.y - this.shadow.y) <=
+          this.config.PLAYER.RADIUS + hazard.SHADOW_RADIUS
+      ) {
+        this.player.health = Math.max(0, this.player.health - 1);
+        this._shadowHitCooldown = hazard.HIT_COOLDOWN_SECONDS;
+        this._damageFlash = 0.7;
+      }
+    }
+
+    _sampleShadowTrail(targetTime) {
+      let before = this.shadowTrail[0];
+      let after = null;
+      for (let i = 1; i < this.shadowTrail.length; i++) {
+        after = this.shadowTrail[i];
+        if (after.time >= targetTime) {
+          break;
+        }
+        before = after;
+        after = null;
+      }
+      if (!after || after.time === before.time) {
+        return { x: before.x, y: before.y, path: this.shadowTrail.filter(
+          point => point.time >= targetTime - this.levelConfig.HAZARD.SHADOW_DELAY_SECONDS &&
+            point.time <= targetTime
+        ) };
+      }
+      const blend = (targetTime - before.time) / (after.time - before.time);
+      return {
+        x: before.x + (after.x - before.x) * blend,
+        y: before.y + (after.y - before.y) * blend,
+        path: this.shadowTrail.filter(point =>
+          point.time >= targetTime - this.levelConfig.HAZARD.SHADOW_DELAY_SECONDS &&
+          point.time <= targetTime
+        )
+      };
+    }
+
+    _drawShadowHazard(ctx) {
+      if (!this.shadow) {
+        return;
+      }
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (this.shadow.path.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(this.shadow.path[0].x, this.shadow.path[0].y);
+        for (let i = 1; i < this.shadow.path.length; i++) {
+          ctx.lineTo(this.shadow.path[i].x, this.shadow.path[i].y);
+        }
+        ctx.strokeStyle = 'rgba(20, 18, 38, 0.32)';
+        ctx.lineWidth = this.config.PLAYER.RADIUS * 1.8;
+        ctx.stroke();
+      }
+      const { x, y } = this.shadow;
+      const pulse = this.levelConfig.HAZARD.SHADOW_RADIUS + Math.sin(this.visualTime * 6) * 2;
+      const glow = ctx.createRadialGradient(x, y, 2, x, y, pulse * 2.4);
+      glow.addColorStop(0, 'rgba(34, 24, 49, 0.82)');
+      glow.addColorStop(0.45, 'rgba(28, 27, 55, 0.54)');
+      glow.addColorStop(1, 'rgba(18, 21, 39, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, pulse * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(18, 20, 35, 0.8)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 5, pulse * 0.8, pulse * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(137, 125, 179, 0.66)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, pulse, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
 

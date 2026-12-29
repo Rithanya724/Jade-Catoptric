@@ -151,7 +151,10 @@
 
       if (this.state === 'playing') {
         this.timeRemaining = Math.max(0, this.timeRemaining - fixedDt);
-        if (
+        if (this.currentLevel === 2 && this.catoptric.player.health <= 0) {
+          this.state = 'failed';
+          this.catoptric.finish();
+        } else if (
           this.catoptric.activatedCount === this.catoptric.receivers.length &&
           this.catoptric.lastTrace &&
           this.catoptric.lastTrace.reflectorHits.every(Boolean)
@@ -208,7 +211,10 @@
     }
 
     _startTimerIfNeeded() {
-      if (this.state === 'ready' && this.catoptric.shutterOpen) {
+      if (
+        this.state === 'ready' &&
+        (this.catoptric.shutterOpen || this.currentLevel === 2 && this.catoptric.hasPlayerMoved)
+      ) {
         this.state = 'playing';
       }
     }
@@ -392,19 +398,24 @@
       }
       const trace = this.catoptric.lastTrace;
       if (this.currentLevel === 2) {
+        const health = this.catoptric.player.health;
+        const healthText = `Health ${health}/${this.catoptric.levelConfig.HAZARD.PLAYER_HEALTH}`;
+        if (this.catoptric._damageFlash > 0) {
+          return `Shadow strike · ${healthText}`;
+        }
         if (!this.catoptric.shutterOpen) {
-          return 'Align four relays · preview is energy-free';
+          return `${healthText} · align four relays`;
         }
         if (trace && trace.receiverHit) {
           const receiver = this.catoptric.receivers[trace.receiverHit.index];
           return receiver.activated
-            ? `${receiver.label} active · aim for another`
-            : `Focus the ${receiver.label}`;
+            ? `${healthText} · ${receiver.label} active`
+            : `${healthText} · focus the ${receiver.label}`;
         }
         const nextRelay = trace ? trace.reflectorHits.indexOf(false) : 0;
         return nextRelay >= 0
-          ? `Align Relay ${nextRelay + 1} · select ${nextRelay + 1}`
-          : 'Aim for a solar receiver';
+          ? `${healthText} · align Relay ${nextRelay + 1} (select ${nextRelay + 1})`
+          : `${healthText} · aim for a solar receiver`;
       }
       if (this.currentLevel === 1 && this.catoptric.tutorialStep === 0) {
         return 'Step 1 of 4 · move to the marker';
@@ -468,7 +479,7 @@
         ? `${remaining[0]} receiver`
         : `${remaining.slice(0, -1).join(', ')} and ${remaining[remaining.length - 1]} receivers`;
       return this.currentLevel === 2
-        ? `Four-node relay · focus the ${targetLabel}.`
+        ? `Avoid your three-second shadow trail. Four-node relay · focus the ${targetLabel}.`
         : `Two-node relay established · focus the ${targetLabel}.`;
     }
 

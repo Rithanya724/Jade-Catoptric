@@ -79,6 +79,12 @@
           STABILITY_RECOVERY_PER_SECOND: 8,
           RECEIVER_CHARGE_SECONDS: 1.8
         }),
+        HAZARD: Object.freeze({
+          SHADOW_DELAY_SECONDS: 3,
+          SHADOW_RADIUS: 13,
+          PLAYER_HEALTH: 3,
+          HIT_COOLDOWN_SECONDS: 1.25
+        }),
         REFLECTORS: Object.freeze([
           Object.freeze({ id: 'relay-1', label: 'Relay I', x: 405, y: 315 }),
           Object.freeze({ id: 'relay-2', label: 'Relay II', x: 600, y: 285 }),
