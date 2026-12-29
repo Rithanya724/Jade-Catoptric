@@ -64,6 +64,46 @@
       ])
     }),
 
+    LEVELS: Object.freeze({
+      LEVEL_2: Object.freeze({
+        TITLE: 'Level II · Shattered Meridian',
+        TERRACE: Object.freeze({ x: 292, y: 222, width: 696, height: 406 }),
+        PLAYER_SPAWN: Object.freeze({ x: 330, y: 580 }),
+        REFLECTORS: Object.freeze([
+          Object.freeze({ id: 'relay-1', label: 'Relay I', x: 405, y: 315 }),
+          Object.freeze({ id: 'relay-2', label: 'Relay II', x: 600, y: 285 }),
+          Object.freeze({ id: 'relay-3', label: 'Relay III', x: 830, y: 320 }),
+          Object.freeze({ id: 'relay-4', label: 'Relay IV', x: 860, y: 520 })
+        ]),
+        RECEIVERS: Object.freeze([
+          Object.freeze({ id: 'west', label: 'West receiver', x: 365, y: 440, radius: 16 }),
+          Object.freeze({ id: 'heart', label: 'Heart receiver', x: 615, y: 565, radius: 16 }),
+          Object.freeze({ id: 'east', label: 'East receiver', x: 930, y: 450, radius: 16 }),
+          Object.freeze({ id: 'gate', label: 'Gate receiver', x: 485, y: 575, radius: 16 })
+        ]),
+        STONE_STRUCTURES: Object.freeze([
+          Object.freeze({ id: 'north-pillar', x: 525, y: 245, width: 40, height: 92 }),
+          Object.freeze({ id: 'sunken-wall', x: 690, y: 260, width: 44, height: 134 }),
+          Object.freeze({ id: 'jade-plinth', x: 492, y: 408, width: 102, height: 74 }),
+          Object.freeze({ id: 'east-wall', x: 736, y: 452, width: 120, height: 38 }),
+          Object.freeze({ id: 'south-pillar', x: 625, y: 530, width: 44, height: 88 }),
+          Object.freeze({ id: 'west-pillar', x: 330, y: 358, width: 36, height: 86 }),
+          Object.freeze({ id: 'east-pillar', x: 920, y: 335, width: 42, height: 74 })
+        ]),
+        PATHS: Object.freeze([
+          Object.freeze({ x: 307, y: 556, width: 180, height: 52 }),
+          Object.freeze({ x: 441, y: 465, width: 52, height: 112 }),
+          Object.freeze({ x: 428, y: 453, width: 220, height: 52 }),
+          Object.freeze({ x: 594, y: 354, width: 52, height: 121 }),
+          Object.freeze({ x: 638, y: 333, width: 213, height: 52 }),
+          Object.freeze({ x: 800, y: 365, width: 52, height: 137 }),
+          Object.freeze({ x: 801, y: 475, width: 170, height: 52 }),
+          Object.freeze({ x: 918, y: 386, width: 42, height: 116 }),
+          Object.freeze({ x: 657, y: 535, width: 195, height: 48 })
+        ])
+      })
+    }),
+
     LOOP: Object.freeze({
       FIXED_STEP: 1 / 60,
       MAX_FRAME_DELTA: 0.05,

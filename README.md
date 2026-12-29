@@ -1,6 +1,6 @@
 # Jade Catoptric
 
-Phases 4–11 of **Jade Catoptric**: an introductory, timed two-node solar trial set in an ancient Chinese imperial terrace garden. Learn to move, align two parabolic reflectors, and concentrate their physically traced sunbeam onto three receivers. Manage sunlight energy and reflector stability while the HUD tracks the timer, energy, receiver progress, and player status. Level I has no shadow hazard or cracking-counterweight mechanic.
+Phases 4–12 of **Jade Catoptric**: an introductory, timed two-node solar trial and a planned advanced imperial terrace. Level II's layout adds narrow jade-inlaid paths, seven carved stone structures, four relay-node positions, and four receiver locations while preserving Level I's palette and garden architecture. Level I has no shadow hazard or cracking-counterweight mechanic.
 
 ## Project Structure
 
