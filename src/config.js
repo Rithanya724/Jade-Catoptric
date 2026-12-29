@@ -69,7 +69,7 @@
         TITLE: 'Level II · Shattered Meridian',
         TERRACE: Object.freeze({ x: 292, y: 222, width: 696, height: 406 }),
         PLAYER_SPAWN: Object.freeze({ x: 330, y: 580 }),
-        STARTING_TILTS: Object.freeze([0.08, -0.08, 0.08, -0.08]),
+        STARTING_TILTS: Object.freeze([-0.04, 0.46, 0.1, 0.71]),
         GAMEPLAY: Object.freeze({
           TIMER_SECONDS: 240,
           ENERGY_CAPACITY: 100,

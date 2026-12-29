@@ -528,7 +528,10 @@
       const trace = this.catoptric.lastTrace;
       if (this.currentLevel === 2) {
         const health = this.catoptric.player.health;
-        const healthText = `Health ${health}/${this.catoptric.levelConfig.HAZARD.PLAYER_HEALTH}`;
+        const maxHealth = this.catoptric.levelConfig.HAZARD
+          ? this.catoptric.levelConfig.HAZARD.PLAYER_HEALTH
+          : 3;
+        const healthText = `Health ${health}/${maxHealth}`;
         if (this.catoptric._damageFlash > 0) {
           return `Shadow strike · ${healthText}`;
         }
@@ -543,6 +546,13 @@
           return `Move away · ${unstableWeight.label} cracking · ${healthText}`;
         }
         if (!this.catoptric.shutterOpen) {
+          if (
+            trace &&
+            trace.reflectorHits.every(Boolean) &&
+            trace.receiverHit
+          ) {
+            return `${healthText} · previewing ${this.catoptric.receivers[trace.receiverHit.index].label}`;
+          }
           return `${healthText} · align four relays`;
         }
         if (trace && trace.receiverHit) {
@@ -618,7 +628,7 @@
         ? `${remaining[0]} receiver`
         : `${remaining.slice(0, -1).join(', ')} and ${remaining[remaining.length - 1]} receivers`;
       return this.currentLevel === 2
-        ? `Avoid the delayed shadow and leave cracking stones. Close the beam at jade springs to restore energy; focus the ${targetLabel}.`
+        ? `Guide sunlight through all four relays, then focus the ${targetLabel}. Close the shutter at jade springs to recover energy; avoid the delayed shadow and cracking stones.`
         : `Two-node relay established · focus the ${targetLabel}.`;
     }
 

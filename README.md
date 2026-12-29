@@ -1,6 +1,6 @@
 # Jade Catoptric
 
-Phases 4–19 of **Jade Catoptric**: an introductory, timed two-node solar trial and a playable advanced imperial terrace with main menu, pause, level-completion, game-over, and restart flows. Level II adds narrow jade-inlaid paths, carved stone structures, four connected relay nodes, four receivers, a three-second delayed shadow hazard, cracking counterweights, limited jade-spring energy recovery, solid-object collision, procedural ambient music, and contextual sound/visual feedback while preserving Level I's palette and garden architecture.
+Phases 4–20 of **Jade Catoptric**: an introductory, timed two-node solar trial and a playable advanced imperial terrace with main menu, pause, level-completion, game-over, and restart flows. Level II adds narrow jade-inlaid paths, carved stone structures, four connected relay nodes, four receivers, a three-second delayed shadow hazard, cracking counterweights, limited jade-spring energy recovery, solid-object collision, procedural ambient music, and contextual sound/visual feedback while preserving Level I's palette and garden architecture.
 
 ## Project Structure
 
@@ -36,3 +36,5 @@ python -m http.server 8000
 ```
 
 Choose **Begin Level I** from the main menu. Follow the four-step tutorial: move with **W/A/S/D** or click/tap the terrace to reach the glowing marker, align Node I with Node II, then aim Node II at the highlighted heart receiver and open the shutter to activate it. Gold arrows show sunlight direction. Drag a reflector or select it with **1–4** and use the **arrow keys** to tilt. Close the sunlight shutter with **Space** or its HUD button to restore energy and stability. Activate all receivers before time runs out. Complete Level I to continue to the four-node Level II terrace. **P** pauses; **R** or **Restart** resets the current level. Pause and game-over screens also offer restart and return-to-menu actions.
+
+Both levels were browser-tested through receiver activation and their completion dialogs, including Level II's four-reflector route, delayed shadow, counterweight collapse, energy recovery, and current-level restart. JavaScript files can be syntax-checked with `node --check`.
