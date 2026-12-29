@@ -42,6 +42,18 @@
         activated: false
       }));
       this.selectedIndex = 0;
+      this.player = {
+        x: config.PLAYER.SPAWN_X,
+        y: config.PLAYER.SPAWN_Y,
+        velocityX: 0,
+        velocityY: 0
+      };
+      this.tutorialMarker = {
+        x: config.PLAYER.SPAWN_X + 56,
+        y: config.PLAYER.SPAWN_Y
+      };
+      this._movementKeys = new Set();
+      this._moveDestination = null;
       this.energy = config.GAMEPLAY.ENERGY_CAPACITY;
       this.shutterOpen = false;
       this.finished = false;
@@ -67,6 +79,11 @@
       this.lastTrace = trace;
       this._advanceTutorial(trace);
       this._drawSunlight(ctx, trace);
+      const tutorialReceiverIndex = this.tutorialStep === 2
+        ? 0
+        : this.tutorialStep >= 3
+          ? this.receivers.findIndex(receiver => !receiver.activated)
+          : -1;
       for (let i = 0; i < this.receivers.length; i++) {
         this._drawReceiver(
           ctx,
@@ -76,11 +93,15 @@
             trace.receiverHit &&
             i === trace.receiverHit.index
           ),
-          this.tutorialStep === 1 && i === 0
+          i === tutorialReceiverIndex
         );
       }
-      this._drawReflector(ctx, this.reflectors[0], 0);
-      this._drawReflector(ctx, this.reflectors[1], 1, this.tutorialStep === 0);
+      this._drawReflector(ctx, this.reflectors[0], 0, this.tutorialStep === 1);
+      this._drawReflector(ctx, this.reflectors[1], 1, this.tutorialStep === 2);
+      if (this.tutorialStep === 0) {
+        this._drawTutorialMarker(ctx);
+      }
+      this._drawPlayer(ctx);
     }
 
     handleKeyDown(event) {
@@ -88,6 +109,16 @@
         return false;
       }
 
+      if (
+        event.code === 'KeyW' ||
+        event.code === 'KeyA' ||
+        event.code === 'KeyS' ||
+        event.code === 'KeyD'
+      ) {
+        this._movementKeys.add(event.code);
+        this._moveDestination = null;
+        return true;
+      }
       if (event.code === 'Space') {
         this.toggleShutter();
         return true;
@@ -116,6 +147,10 @@
       return false;
     }
 
+    handleKeyUp(event) {
+      return this._movementKeys.delete(event.code);
+    }
+
     get activatedCount() {
       return this.receivers.filter(receiver => receiver.activated).length;
     }
@@ -136,6 +171,7 @@
 
     update(dt) {
       this.visualTime += dt;
+      this._updatePlayer(dt);
       const trace = this._traceBeams();
       this.lastTrace = trace;
       this._advanceTutorial(trace);
@@ -212,6 +248,12 @@
         this.canvas.releasePointerCapture(this._drag.pointerId);
       }
       this._drag = null;
+      this._movementKeys.clear();
+      this._moveDestination = null;
+      this.player.x = this.config.PLAYER.SPAWN_X;
+      this.player.y = this.config.PLAYER.SPAWN_Y;
+      this.player.velocityX = 0;
+      this.player.velocityY = 0;
       this.energy = this.config.GAMEPLAY.ENERGY_CAPACITY;
       this.shutterOpen = false;
       this.finished = false;
@@ -247,6 +289,55 @@
       reflector.tilt = Math.max(-0.73, Math.min(0.73, reflector.tilt + delta));
     }
 
+    _updatePlayer(dt) {
+      let horizontal = Number(this._movementKeys.has('KeyD')) -
+        Number(this._movementKeys.has('KeyA'));
+      let vertical = Number(this._movementKeys.has('KeyS')) -
+        Number(this._movementKeys.has('KeyW'));
+      const player = this.player;
+      const speed = this.config.PLAYER.MOVE_SPEED;
+      if (!horizontal && !vertical && this._moveDestination) {
+        horizontal = this._moveDestination.x - player.x;
+        vertical = this._moveDestination.y - player.y;
+        if (Math.hypot(horizontal, vertical) <= speed * dt) {
+          player.x = this._moveDestination.x;
+          player.y = this._moveDestination.y;
+          player.velocityX = 0;
+          player.velocityY = 0;
+          this._moveDestination = null;
+          horizontal = 0;
+          vertical = 0;
+        }
+      }
+      const magnitude = Math.hypot(horizontal, vertical) || 1;
+      const targetX = (horizontal / magnitude) * speed;
+      const targetY = (vertical / magnitude) * speed;
+      const response = horizontal || vertical
+        ? this.config.PLAYER.ACCEL
+        : this.config.PLAYER.DECEL;
+      const blend = 1 - Math.exp(-response * dt);
+      const { RADIUS } = this.config.PLAYER;
+      const { X, Y, WIDTH, HEIGHT } = this.config.TERRACE;
+
+      player.velocityX += (targetX - player.velocityX) * blend;
+      player.velocityY += (targetY - player.velocityY) * blend;
+      player.x = Math.max(
+        X + RADIUS,
+        Math.min(X + WIDTH - RADIUS, player.x + player.velocityX * dt)
+      );
+      player.y = Math.max(
+        Y + RADIUS,
+        Math.min(Y + HEIGHT - RADIUS, player.y + player.velocityY * dt)
+      );
+
+      if (
+        this.tutorialStep === 0 &&
+        Math.hypot(player.x - this.tutorialMarker.x, player.y - this.tutorialMarker.y) <= 18
+      ) {
+        this.tutorialStep = 1;
+      }
+    }
+
     _handlePointerDown(event) {
       if (event.button !== 0) {
         return;
@@ -266,6 +357,13 @@
       }
 
       if (nearestIndex < 0) {
+        event.preventDefault();
+        const { X, Y, WIDTH, HEIGHT } = this.config.TERRACE;
+        const { RADIUS } = this.config.PLAYER;
+        this._moveDestination = {
+          x: Math.max(X + RADIUS, Math.min(X + WIDTH - RADIUS, point.x)),
+          y: Math.max(Y + RADIUS, Math.min(Y + HEIGHT - RADIUS, point.y))
+        };
         return;
       }
 
@@ -320,11 +418,11 @@
 
     _advanceTutorial(trace) {
       if (
-        this.tutorialStep === 0 &&
+        this.tutorialStep === 1 &&
         trace.reflectorHits[1] &&
         trace.relayOffset <= 12
       ) {
-        this.tutorialStep = 1;
+        this.tutorialStep = 2;
         if (this._drag) {
           this._pendingNodeTwoSelection = true;
         } else {
@@ -335,8 +433,8 @@
         this._pendingNodeTwoSelection = false;
         this.selectedIndex = 1;
       }
-      if (this.tutorialStep === 1 && this.receivers[0].activated) {
-        this.tutorialStep = 2;
+      if (this.tutorialStep === 2 && this.receivers[0].activated) {
+        this.tutorialStep = 3;
       }
     }
 
@@ -522,6 +620,7 @@
           preview ? 3.2 : 4,
           alpha
         );
+        this._drawDirectionArrow(ctx, segment, this.shutterOpen ? 0.92 : 0.56);
       }
 
       if (this.shutterOpen) {
@@ -536,6 +635,89 @@
           ctx.fill();
         }
       }
+      ctx.restore();
+    }
+
+    _drawDirectionArrow(ctx, segment, alpha) {
+      const dx = segment.to.x - segment.from.x;
+      const dy = segment.to.y - segment.from.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 20) {
+        return;
+      }
+
+      const directionX = dx / distance;
+      const directionY = dy / distance;
+      const tipX = segment.to.x - directionX * 12;
+      const tipY = segment.to.y - directionY * 12;
+      const baseX = tipX - directionX * 9;
+      const baseY = tipY - directionY * 9;
+
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 239, 188, ${alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(baseX - directionY * 4, baseY + directionX * 4);
+      ctx.lineTo(baseX + directionY * 4, baseY - directionX * 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawTutorialMarker(ctx) {
+      const { x, y } = this.tutorialMarker;
+      const pulse = 18 + Math.sin(this.visualTime * 4) * 2;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(169, 233, 207, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.arc(x, y, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(169, 233, 207, 0.14)';
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d5f5e8';
+      ctx.font = '600 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('MOVE HERE', x, y + 34);
+      ctx.restore();
+    }
+
+    _drawPlayer(ctx) {
+      const { x, y } = this.player;
+      const pulse = 14 + Math.sin(this.visualTime * 3) * 1.5;
+
+      ctx.save();
+      const glow = ctx.createRadialGradient(x, y - 2, 2, x, y - 2, pulse * 2);
+      glow.addColorStop(0, 'rgba(169, 233, 207, 0.3)');
+      glow.addColorStop(1, 'rgba(169, 233, 207, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y - 2, pulse * 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(4, 12, 9, 0.58)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 8, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#427b66';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 4);
+      ctx.lineTo(x - 9, y + 8);
+      ctx.quadraticCurveTo(x, y + 13, x + 9, y + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#a9e9cf';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#e7d6b0';
+      ctx.beginPath();
+      ctx.arc(x, y - 8, 4, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 

@@ -63,6 +63,7 @@
       this._boundToggleBeam = this.toggleBeam.bind(this);
       this._boundRestart = this.restart.bind(this);
       this._boundKeyDown = this._handleKeyDown.bind(this);
+      this._boundKeyUp = this._handleKeyUp.bind(this);
       this._bindControls();
     }
 
@@ -75,7 +76,7 @@
       this.elements.canvasEl.classList.add('is-ready');
       this.elements.canvasEl.setAttribute(
         'aria-label',
-        'Level one two-node tutorial. Tilt Node I to connect the sunlight to Node II, then aim at the glowing receiver. Drag to tilt or use 1 or 2 and the arrow keys. Press Space to open or close the beam.'
+        'Level one tutorial. Move with W A S D or click the terrace, aim two reflectors with the arrow keys or by dragging, and use Space to open or close the sunlight shutter.'
       );
       this._syncHud();
       this.loop.start();
@@ -257,31 +258,26 @@
       if (this.loop.isPaused) {
         return 'Paused';
       }
+      const trace = this.catoptric.lastTrace;
+      if (this.catoptric.tutorialStep === 0) {
+        return 'Step 1 of 4 · move to the marker';
+      }
+      if (this.catoptric.tutorialStep === 1) {
+        return trace && trace.reflectorHits[1]
+          ? 'Step 2 of 4 · center the relay'
+          : 'Step 2 of 4 · tilt Node I';
+      }
+      if (this.catoptric.tutorialStep === 2) {
+        return trace && trace.receiverHit && trace.receiverHit.index === 0
+          ? 'Step 3 of 4 · focus the heart'
+          : 'Step 3 of 4 · aim Node II';
+      }
       if (!this.catoptric.shutterOpen) {
-        if (this.state === 'ready') {
-          return this.catoptric.tutorialStep === 0
-            ? 'Node 1 · center the relay'
-            : 'Node 2 · aim at the heart receiver';
-        }
         return this.catoptric.energy < 100
           ? 'Preview rays · energy recharging'
           : 'Preview rays · energy saved';
       }
 
-      const trace = this.catoptric.lastTrace;
-      if (this.catoptric.tutorialStep === 0) {
-        return trace && trace.reflectorHits[1]
-          ? 'Center the relay on Node II'
-          : 'Tilt Node I toward Node II';
-      }
-      if (this.catoptric.tutorialStep === 1) {
-        if (trace && trace.receiverHit && trace.receiverHit.index === 0) {
-          return trace.receiverHit.focus >= 0.65
-            ? 'Node 2 · charging the heart receiver'
-            : 'Center the beam on the heart receiver';
-        }
-        return 'Tilt reflector II toward the heart receiver';
-      }
       if (trace && trace.receiverHit) {
         const receiver = this.catoptric.receivers[trace.receiverHit.index];
         if (receiver.activated) {
@@ -302,10 +298,16 @@
         return 'Time expired. Restart the trial and try a new route.';
       }
       if (this.catoptric.tutorialStep === 0) {
-        return 'NODE 1 OF 2 · Tilt Reflector I until its guide beam is centered on Reflector II.';
+        return 'STEP 1 OF 4 · Move with W A S D or click the glowing marker. The terrace edges limit your path.';
       }
       if (this.catoptric.tutorialStep === 1) {
-        return 'NODE 2 OF 2 · Tilt Reflector II to focus the relay on the glowing heart receiver.';
+        return 'STEP 2 OF 4 · Sunlight travels from the sun to Node I, then Node II. Select Node I with 1 and use the arrows, or drag Node I itself.';
+      }
+      if (this.catoptric.tutorialStep === 2) {
+        return 'STEP 3 OF 4 · Follow the gold arrows. Select Node II with 2 or drag it; aim at the glowing heart, then open the shutter with Space to charge it.';
+      }
+      if (this.catoptric.tutorialStep === 3 && this.catoptric.activatedCount === 1) {
+        return 'STEP 4 OF 4 · Heart receiver active! Close the shutter to save energy, then aim for the West and East receivers.';
       }
 
       const remaining = this.catoptric.receivers
@@ -345,6 +347,7 @@
         this.elements.restartBtn.addEventListener('click', this._boundRestart);
       }
       window.addEventListener('keydown', this._boundKeyDown);
+      window.addEventListener('keyup', this._boundKeyUp);
     }
 
     _unbindControls() {
@@ -358,6 +361,7 @@
         this.elements.restartBtn.removeEventListener('click', this._boundRestart);
       }
       window.removeEventListener('keydown', this._boundKeyDown);
+      window.removeEventListener('keyup', this._boundKeyUp);
     }
 
     _handleKeyDown(event) {
@@ -385,6 +389,12 @@
       if (event.code === 'KeyP') {
         event.preventDefault();
         this.togglePause();
+      }
+    }
+
+    _handleKeyUp(event) {
+      if (this.catoptric.handleKeyUp(event)) {
+        event.preventDefault();
       }
     }
   }

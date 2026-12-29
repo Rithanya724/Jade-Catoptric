@@ -34,4 +34,4 @@ Open `index.html` directly in a browser, or serve the folder over HTTP:
 python -m http.server 8000
 ```
 
-Start with the dim guide beam: center **Node I** on **Node II**, then aim Node II at the highlighted heart receiver. Drag a reflector or select it with **1/2** and use the **arrow keys**. Open the sunlight shutter with **Space** or its HUD button to charge receivers; close it to restore energy and stability. Activate all three receivers before time runs out. **P** pauses; **R** or **Restart** resets the trial.
+Follow the four-step tutorial: move with **W/A/S/D** or click/tap the terrace to reach the glowing marker, align Node I with Node II, then aim Node II at the highlighted heart receiver and open the shutter to activate it. Gold arrows show sunlight direction. Drag a reflector or select it with **1/2** and use the **arrow keys** to tilt. Close the sunlight shutter with **Space** or its HUD button to restore energy and stability. Activate all three receivers before time runs out. **P** pauses; **R** or **Restart** resets the trial.
