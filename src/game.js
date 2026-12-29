@@ -4,9 +4,8 @@
   const JadeCatoptric = (global.JadeCatoptric = global.JadeCatoptric || {});
 
   /**
-   * Central coordinator for Jade Catoptric (Phase 1).
-   * Orchestrates responsive Viewport, offscreen TerraceBackdrop, GardenAmbience,
-   * HUD status updates, and the requestAnimationFrame GameLoop.
+   * Central coordinator for Jade Catoptric (Phase 4).
+   * Orchestrates the responsive scene, interactive catoptric system, HUD, and game loop.
    */
   class Game {
     /**
@@ -36,6 +35,11 @@
         this.backdrop.getLanternAnchors(),
         this.backdrop.getPavilionLanternAnchors()
       );
+      this.catoptric = new JadeCatoptric.CatoptricSystem(
+        config,
+        elements.canvasEl,
+        this.viewport
+      );
 
       this.loop = new JadeCatoptric.GameLoop({
         fixedStep: config.LOOP.FIXED_STEP,
@@ -63,6 +67,10 @@
       this.backdrop.bake(this.viewport);
       this._render(0);
       this.elements.canvasEl.classList.add('is-ready');
+      this.elements.canvasEl.setAttribute(
+        'aria-label',
+        'Jade Catoptric terrace. Drag either reflector to redirect sunlight, or press 1 or 2 to select one and use the arrow keys to tilt it.'
+      );
       this.loop.start();
     }
 
@@ -91,6 +99,7 @@
         this._unsubscribeResize();
       }
       this.viewport.destroy();
+      this.catoptric.destroy();
       this._unbindControls();
     }
 
@@ -107,6 +116,7 @@
       // Render animated garden ambience inside logical 1280x720 world coordinates
       this.viewport.applyWorldTransform(ctx);
       this.ambience.render(ctx, alpha);
+      this.catoptric.render(ctx);
     }
 
     _handleMetrics({ fps, paused }) {
@@ -149,6 +159,10 @@
       }
       const tag = event.target && event.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        return;
+      }
+      if (this.catoptric.handleKeyDown(event)) {
+        event.preventDefault();
         return;
       }
       if (event.code === 'KeyP') {

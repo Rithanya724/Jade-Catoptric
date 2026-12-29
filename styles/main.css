@@ -244,6 +244,11 @@ body {
    -------------------------------------------------------------------------- */
 
 @media (max-width: 600px) {
+  .terrace-caption > span:first-child,
+  .terrace-caption > span:nth-child(2) {
+    display: none;
+  }
+
   .imperial-plaque {
     padding: 6px 10px 6px 8px;
     gap: 8px;

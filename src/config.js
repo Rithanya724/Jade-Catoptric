@@ -4,7 +4,7 @@
   const JadeCatoptric = (global.JadeCatoptric = global.JadeCatoptric || {});
 
   /**
-   * Central configuration for Jade Catoptric (Phase 2 — Imperial Terrace Garden).
+   * Central configuration for Jade Catoptric (Phase 3 — Player Character).
    * Logical coordinates use a 1280x720 world framed cleanly inside any viewport.
    */
   JadeCatoptric.CONFIG = Object.freeze({
@@ -35,8 +35,17 @@
     }),
 
     SIDE_PLATFORMS: Object.freeze({
-      LEFT: Object.freeze({ x: 84, y: 382, width: 132, height: 112 }),
-      RIGHT: Object.freeze({ x: 1064, y: 382, width: 132, height: 112 })
+      LEFT: Object.freeze({ x: 84, y: 369, width: 132, height: 112 }),
+      RIGHT: Object.freeze({ x: 1064, y: 369, width: 132, height: 112 })
+    }),
+
+    PLAYER: Object.freeze({
+      SPAWN_X: 640,
+      SPAWN_Y: 515,
+      RADIUS: 11,
+      MOVE_SPEED: 185,
+      ACCEL: 15,
+      DECEL: 17
     }),
 
     LOOP: Object.freeze({
