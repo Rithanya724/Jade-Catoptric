@@ -1,0 +1,136 @@
+(function (global) {
+  'use strict';
+
+  const JadeCatoptric = (global.JadeCatoptric = global.JadeCatoptric || {});
+
+  /**
+   * Central configuration for Jade Catoptric (Phase 2 — Imperial Terrace Garden).
+   * Logical coordinates use a 1280x720 world framed cleanly inside any viewport.
+   */
+  JadeCatoptric.CONFIG = Object.freeze({
+    WORLD: Object.freeze({
+      WIDTH: 1280,
+      HEIGHT: 720,
+      HORIZON_Y: 166
+    }),
+
+    SUN: Object.freeze({
+      X: 472,
+      Y: 68,
+      CORE_RADIUS: 21,
+      GLOW_RADIUS: 250
+    }),
+
+    TERRACE: Object.freeze({
+      X: 292,
+      Y: 222,
+      WIDTH: 696,
+      HEIGHT: 406,
+      COLS: 12,
+      ROWS: 7,
+      TILE_SIZE: 58,
+      CORNER_RADIUS: 10,
+      PLINTH_DEPTH: 16,
+      BALUSTRADE_OFFSET: 18
+    }),
+
+    SIDE_PLATFORMS: Object.freeze({
+      LEFT: Object.freeze({ x: 84, y: 382, width: 132, height: 112 }),
+      RIGHT: Object.freeze({ x: 1064, y: 382, width: 132, height: 112 })
+    }),
+
+    LOOP: Object.freeze({
+      FIXED_STEP: 1 / 60,
+      MAX_FRAME_DELTA: 0.05,
+      MAX_SUB_STEPS: 4,
+      MAX_DPR: 2.5,
+      METRICS_INTERVAL_MS: 250
+    }),
+
+    AMBIENCE: Object.freeze({
+      PETAL_COUNT: 26,
+      MOTE_COUNT: 34,
+      INITIAL_RIPPLES: 5,
+      RIPPLE_SPAWN_INTERVAL: 1.75
+    }),
+
+    THEME: Object.freeze({
+      // Golden sunlight & misty Shan-Shui sky
+      SKY_ZENITH: '#162b2f',
+      SKY_MID: '#2b4a48',
+      SKY_WARM: '#8e744e',
+      SKY_HORIZON: '#e6ba74',
+      SUN_CORE: '#fff6d6',
+      SUN_INNER: '#ffd782',
+      SUN_HALO: 'rgba(255, 206, 114, 0.42)',
+      MIST_BAND: 'rgba(246, 224, 178, 0.22)',
+
+      // Layered mountain silhouettes
+      MTN_FAR: '#4a6462',
+      MTN_MID: '#2f4b46',
+      MTN_NEAR: '#1f3730',
+      MTN_RIM_GOLD: 'rgba(247, 209, 134, 0.36)',
+
+      // Tranquil pond & water reflections
+      OUTER_DEEP: '#0c1815',
+      POND_DARK: '#10231e',
+      POND_MID: '#17342c',
+      POND_LIGHT: '#234a3f',
+      POND_SUN_REFLECT: 'rgba(245, 198, 112, 0.16)',
+      POND_SHIMMER: 'rgba(164, 218, 196, 0.1)',
+
+      // Ornamental pond & shore flora
+      LOTUS_LEAF: '#234d40',
+      LOTUS_LEAF_EDGE: '#386f5d',
+      LOTUS_VEIN: 'rgba(155, 216, 191, 0.18)',
+      PINE_DARK: '#162f26',
+      PINE_MID: '#23493b',
+      PINE_SUNLIT: '#3d6d56',
+      BARK_DARK: '#31231c',
+      BARK_LIGHT: '#543d31',
+      ROCK_DARK: '#2f3d39',
+      ROCK_LIGHT: '#566963',
+
+      // Ancient Chinese stone platforms & marble balustrades
+      PLINTH_SIDE: '#6f7366',
+      PLINTH_SHADOW: 'rgba(5, 12, 9, 0.5)',
+      MARBLE_LIGHT: '#e7e1d1',
+      MARBLE_MID: '#cec7b4',
+      MARBLE_DARK: '#9e9b8a',
+      MARBLE_SEAM: 'rgba(62, 68, 58, 0.36)',
+
+      // Courtyard stone flagstones
+      STONE_BASE: '#233731',
+      STONE_ALT: '#283f38',
+      STONE_GROUT: '#14221d',
+      STONE_HIGHLIGHT: 'rgba(235, 215, 166, 0.11)',
+      MOSS_TINT: 'rgba(84, 138, 102, 0.25)',
+
+      // Imperial architecture (glaze roof tiles & vermilion timber)
+      ROOF_DARK: '#1d2b2b',
+      ROOF_TILE: '#293f3d',
+      ROOF_RIDGE: '#d9b164',
+      TIMBER_VERMILION: '#7f2c24',
+      TIMBER_SHADOW: '#4f1b16',
+      SCREEN_LATTICE: '#d9c59c',
+
+      // Jade ornaments & bronze-gold accents
+      JADE_DEEP: '#214c40',
+      JADE_MID: '#428771',
+      JADE_LIGHT: '#74bda3',
+      JADE_GLOW: '#a9e9cf',
+
+      GOLD_DARK: '#8b682e',
+      GOLD_MID: '#cfa861',
+      GOLD_LIGHT: '#f4dfa9',
+
+      LANTERN_CORE: '#ffe9b8',
+      LANTERN_AMBER: '#f3a847',
+      SILK_LANTERN: '#d95338',
+      BAMBOO_DARK: '#10221c',
+      BAMBOO_MID: '#1d3b30',
+      PETAL_LIGHT: '#f6e6dc',
+      PETAL_BLUSH: '#eabcb0'
+    })
+  });
+})(window);

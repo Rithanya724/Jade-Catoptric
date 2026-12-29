@@ -1,0 +1,274 @@
+/* ==========================================================================
+   Jade Catoptric — Imperial Terrace Garden Stylesheet
+   Single-screen responsive viewport layout & restrained imperial HUD styling
+   ========================================================================== */
+
+:root {
+  --bg-deep: #0d1815;
+  --bg-celadon-glass: rgba(15, 31, 27, 0.72);
+  --bg-celadon-hover: rgba(24, 48, 42, 0.88);
+  --jade-accent: #68b097;
+  --jade-soft: #a5cbb9;
+  --gold-primary: #cfa861;
+  --gold-highlight: #ebd5a1;
+  --ivory-text: #efeadd;
+  --muted-stone: #9aaea4;
+  --border-gold: rgba(207, 168, 97, 0.34);
+  --border-gold-strong: rgba(235, 213, 161, 0.58);
+  --shadow-imperial: 0 10px 28px rgba(4, 10, 8, 0.45);
+
+  --font-display: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-ui: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--ivory-text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior: none;
+  user-select: none;
+}
+
+.game-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: linear-gradient(180deg, #162b2f 0%, #234a3f 28%, #0d1815 100%);
+  touch-action: none;
+}
+
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+
+.game-canvas.is-ready {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Floating Imperial HUD (kept slim & transparent to preserve the garden view)
+   -------------------------------------------------------------------------- */
+
+.imperial-hud {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.imperial-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 10px;
+  background: var(--bg-celadon-glass);
+  border: 1px solid var(--border-gold);
+  border-radius: 10px;
+  box-shadow: var(--shadow-imperial), inset 0 1px 0 rgba(235, 213, 161, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.imperial-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.plaque-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.game-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-highlight);
+}
+
+.game-subtitle {
+  margin: 2px 0 0;
+  font-size: clamp(0.65rem, 0.9vw, 0.74rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--jade-soft);
+  opacity: 0.88;
+}
+
+.loop-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 12px;
+  background: var(--bg-celadon-glass);
+  border: 1px solid var(--border-gold);
+  border-radius: 999px;
+  box-shadow: var(--shadow-imperial), inset 0 1px 0 rgba(235, 213, 161, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.fps-readout {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--muted-stone);
+  min-width: 48px;
+  text-align: right;
+}
+
+.hud-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--border-gold);
+  border-radius: 999px;
+  background: rgba(34, 66, 57, 0.65);
+  color: var(--ivory-text);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+}
+
+.hud-button:hover {
+  background: var(--bg-celadon-hover);
+  border-color: var(--border-gold-strong);
+}
+
+.hud-button:active {
+  transform: scale(0.97);
+}
+
+.hud-button:focus-visible {
+  outline: 2px solid var(--gold-highlight);
+  outline-offset: 2px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--jade-accent);
+  box-shadow: 0 0 8px rgba(104, 176, 151, 0.85);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.hud-button[aria-pressed="true"] .status-dot {
+  background-color: var(--gold-primary);
+  box-shadow: 0 0 6px rgba(207, 168, 97, 0.65);
+}
+
+/* --------------------------------------------------------------------------
+   Subtle Bottom Status Caption
+   -------------------------------------------------------------------------- */
+
+.terrace-caption {
+  position: absolute;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(13, 24, 21, 0.56);
+  border: 1px solid rgba(207, 168, 97, 0.18);
+  color: var(--muted-stone);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.caption-sep {
+  color: var(--gold-primary);
+  opacity: 0.65;
+}
+
+.noscript-notice {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg-deep);
+  color: var(--ivory-text);
+  font-family: var(--font-display);
+  padding: 24px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Adjustments for Compact Viewports
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .imperial-plaque {
+    padding: 6px 10px 6px 8px;
+    gap: 8px;
+  }
+
+  .game-subtitle {
+    display: none;
+  }
+
+  .fps-readout {
+    display: none;
+  }
+
+  .loop-hud {
+    padding: 4px;
+  }
+
+  .terrace-caption {
+    font-size: 0.64rem;
+    padding: 4px 10px;
+  }
+}
+
+@media (max-height: 480px) {
+  .terrace-caption {
+    display: none;
+  }
+}
