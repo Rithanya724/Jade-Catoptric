@@ -1,6 +1,6 @@
 # Jade Catoptric
 
-Phases 4–8 of **Jade Catoptric**: a timed solar trial set in an ancient Chinese imperial terrace garden. Aim two linked, tiltable jade reflectors to direct physically traced sunbeams onto three solar receivers. Manage sunlight energy and reflector stability while the HUD tracks the timer, energy, receiver progress, and player status.
+Phases 4–9 of **Jade Catoptric**: an introductory, timed two-node solar trial set in an ancient Chinese imperial terrace garden. Learn to align two parabolic reflectors, then concentrate their physically traced sunbeam onto three receivers. Manage sunlight energy and reflector stability while the HUD tracks the timer, energy, receiver progress, and player status. Level I has no shadow hazard or cracking-counterweight mechanic.
 
 ## Project Structure
 
@@ -34,4 +34,4 @@ Open `index.html` directly in a browser, or serve the folder over HTTP:
 python -m http.server 8000
 ```
 
-Drag either reflector around its center to tilt it. Press **1** or **2** to select a reflector, then use the **arrow keys** to adjust its angle. Open and close the sunlight shutter with **Space** or its HUD button; closing it restores energy and reflector stability. Charge all three receivers before the timer expires. **P** pauses, and **R** or **Restart** begins a new trial.
+Start with the dim guide beam: center **Node I** on **Node II**, then aim Node II at the highlighted heart receiver. Drag a reflector or select it with **1/2** and use the **arrow keys**. Open the sunlight shutter with **Space** or its HUD button to charge receivers; close it to restore energy and stability. Activate all three receivers before time runs out. **P** pauses; **R** or **Restart** resets the trial.

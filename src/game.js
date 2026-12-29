@@ -75,7 +75,7 @@
       this.elements.canvasEl.classList.add('is-ready');
       this.elements.canvasEl.setAttribute(
         'aria-label',
-        'Jade Catoptric solar trial. Aim the linked reflectors at all three receivers. Drag to tilt, use 1 or 2 and the arrow keys, and press Space to open or close the beam.'
+        'Level one two-node tutorial. Tilt Node I to connect the sunlight to Node II, then aim at the glowing receiver. Drag to tilt or use 1 or 2 and the arrow keys. Press Space to open or close the beam.'
       );
       this._syncHud();
       this.loop.start();
@@ -210,16 +210,9 @@
       const partialProgress = activeReceiver ? activeReceiver.charge : 0;
       const totalProgress = ((activatedCount + partialProgress) / receiverCount) * 100;
 
-      setText(hud.levelEl, 'Level I · Sun Temple');
+      setText(hud.levelEl, 'Level I · Two-Node Trial');
       setText(hud.playerStatusEl, this._getPlayerStatus());
-      setText(
-        hud.objectiveEl,
-        this.state === 'complete'
-          ? 'All solar receivers are active. The jade tablet is restored.'
-          : this.state === 'failed'
-            ? 'Time expired. Restart the trial and try a new route.'
-            : 'Redirect sunlight to charge all three receivers.'
-      );
+      setText(hud.objectiveEl, this._getObjectiveCopy());
       setText(hud.receiverCountEl, `${activatedCount} / ${receiverCount}`);
       setText(hud.timerEl, this._formatTime(this.timeRemaining));
       if (hud.timerEl) {
@@ -266,16 +259,28 @@
       }
       if (!this.catoptric.shutterOpen) {
         if (this.state === 'ready') {
-          return 'Ready · aim and open beam';
+          return this.catoptric.tutorialStep === 0
+            ? 'Node 1 · center the relay'
+            : 'Node 2 · aim at the heart receiver';
         }
         return this.catoptric.energy < 100
-          ? 'Shutter closed · recharging'
-          : 'Beam closed · energy saved';
+          ? 'Preview rays · energy recharging'
+          : 'Preview rays · energy saved';
       }
 
       const trace = this.catoptric.lastTrace;
-      if (trace && !trace.reflectorHits[1]) {
-        return 'Align reflector 1 with reflector 2';
+      if (this.catoptric.tutorialStep === 0) {
+        return trace && trace.reflectorHits[1]
+          ? 'Center the relay on Node II'
+          : 'Tilt Node I toward Node II';
+      }
+      if (this.catoptric.tutorialStep === 1) {
+        if (trace && trace.receiverHit && trace.receiverHit.index === 0) {
+          return trace.receiverHit.focus >= 0.65
+            ? 'Node 2 · charging the heart receiver'
+            : 'Center the beam on the heart receiver';
+        }
+        return 'Tilt reflector II toward the heart receiver';
       }
       if (trace && trace.receiverHit) {
         const receiver = this.catoptric.receivers[trace.receiverHit.index];
@@ -287,6 +292,29 @@
           : `Center beam on ${receiver.label}`;
       }
       return 'Aim the beam at a receiver';
+    }
+
+    _getObjectiveCopy() {
+      if (this.state === 'complete') {
+        return 'All solar receivers are active. The jade tablet is restored.';
+      }
+      if (this.state === 'failed') {
+        return 'Time expired. Restart the trial and try a new route.';
+      }
+      if (this.catoptric.tutorialStep === 0) {
+        return 'NODE 1 OF 2 · Tilt Reflector I until its guide beam is centered on Reflector II.';
+      }
+      if (this.catoptric.tutorialStep === 1) {
+        return 'NODE 2 OF 2 · Tilt Reflector II to focus the relay on the glowing heart receiver.';
+      }
+
+      const remaining = this.catoptric.receivers
+        .filter(receiver => !receiver.activated)
+        .map(receiver => receiver.label.replace(' receiver', ''));
+      const targetLabel = remaining.length === 1
+        ? `${remaining[0]} receiver`
+        : `${remaining.join(' and ')} receivers`;
+      return `Two-node relay established · focus the ${targetLabel}.`;
     }
 
     _setMeter(meter, fill, value, max) {

@@ -24,13 +24,15 @@
         {
           ...first,
           baseAngle: incomingAngle * 0.5,
-          tilt: 0,
+          initialTilt: config.GAMEPLAY.STARTING_TILTS[0],
+          tilt: config.GAMEPLAY.STARTING_TILTS[0],
           stability: 100
         },
         {
           ...second,
           baseAngle: outgoingAngle * 0.5,
-          tilt: 0,
+          initialTilt: config.GAMEPLAY.STARTING_TILTS[1],
+          tilt: config.GAMEPLAY.STARTING_TILTS[1],
           stability: 100
         }
       ];
@@ -43,6 +45,8 @@
       this.energy = config.GAMEPLAY.ENERGY_CAPACITY;
       this.shutterOpen = false;
       this.finished = false;
+      this.tutorialStep = 0;
+      this._pendingNodeTwoSelection = false;
       this.visualTime = 0;
       this.lastTrace = null;
       this.audioContext = null;
@@ -61,6 +65,7 @@
     render(ctx) {
       const trace = this._traceBeams();
       this.lastTrace = trace;
+      this._advanceTutorial(trace);
       this._drawSunlight(ctx, trace);
       for (let i = 0; i < this.receivers.length; i++) {
         this._drawReceiver(
@@ -70,11 +75,12 @@
             this.shutterOpen &&
             trace.receiverHit &&
             i === trace.receiverHit.index
-          )
+          ),
+          this.tutorialStep === 1 && i === 0
         );
       }
       this._drawReflector(ctx, this.reflectors[0], 0);
-      this._drawReflector(ctx, this.reflectors[1], 1);
+      this._drawReflector(ctx, this.reflectors[1], 1, this.tutorialStep === 0);
     }
 
     handleKeyDown(event) {
@@ -97,11 +103,13 @@
       if (event.code === 'ArrowLeft' || event.code === 'ArrowDown') {
         this._tiltSelected(-0.04);
         this.lastTrace = this._traceBeams();
+        this._advanceTutorial(this.lastTrace);
         return true;
       }
       if (event.code === 'ArrowRight' || event.code === 'ArrowUp') {
         this._tiltSelected(0.04);
         this.lastTrace = this._traceBeams();
+        this._advanceTutorial(this.lastTrace);
         return true;
       }
 
@@ -122,6 +130,7 @@
         this._ensureAudio();
       }
       this.lastTrace = this._traceBeams();
+      this._advanceTutorial(this.lastTrace);
       return true;
     }
 
@@ -129,6 +138,7 @@
       this.visualTime += dt;
       const trace = this._traceBeams();
       this.lastTrace = trace;
+      this._advanceTutorial(trace);
 
       if (this.finished) {
         return;
@@ -205,11 +215,13 @@
       this.energy = this.config.GAMEPLAY.ENERGY_CAPACITY;
       this.shutterOpen = false;
       this.finished = false;
+      this.tutorialStep = 0;
+      this._pendingNodeTwoSelection = false;
       this.visualTime = 0;
       this.lastTrace = null;
       this.selectedIndex = 0;
       for (const reflector of this.reflectors) {
-        reflector.tilt = 0;
+        reflector.tilt = reflector.initialTilt;
         reflector.stability = 100;
       }
       for (const receiver of this.receivers) {
@@ -306,6 +318,28 @@
       this._drag = null;
     }
 
+    _advanceTutorial(trace) {
+      if (
+        this.tutorialStep === 0 &&
+        trace.reflectorHits[1] &&
+        trace.relayOffset <= 12
+      ) {
+        this.tutorialStep = 1;
+        if (this._drag) {
+          this._pendingNodeTwoSelection = true;
+        } else {
+          this.selectedIndex = 1;
+        }
+      }
+      if (this._pendingNodeTwoSelection && !this._drag) {
+        this._pendingNodeTwoSelection = false;
+        this.selectedIndex = 1;
+      }
+      if (this.tutorialStep === 1 && this.receivers[0].activated) {
+        this.tutorialStep = 2;
+      }
+    }
+
     _traceBeams() {
       const [first, second] = this.reflectors;
       const sun = this.config.SUN;
@@ -319,6 +353,7 @@
           preview: true
         }],
         reflectorHits: [false, false],
+        relayOffset: null,
         receiverHit: null,
         bouncePoints: []
       };
@@ -341,6 +376,7 @@
       }
 
       trace.reflectorHits[1] = true;
+      trace.relayOffset = Math.hypot(secondHit.x - second.x, secondHit.y - second.y);
       trace.bouncePoints.push(secondHit);
       trace.segments.push({ from: firstHit, to: secondHit });
 
@@ -519,10 +555,10 @@
       ctx.stroke();
     }
 
-    _drawReceiver(ctx, receiver, targeted) {
+    _drawReceiver(ctx, receiver, targeted, tutorialTarget) {
       const active = receiver.activated;
       const pulse = 0.85 + Math.sin(this.visualTime * 4) * 0.15;
-      const glowRadius = active ? 48 * pulse : (targeted ? 36 : 0);
+      const glowRadius = active ? 48 * pulse : (targeted ? 36 : (tutorialTarget ? 28 : 0));
 
       ctx.save();
       if (glowRadius > 0) {
@@ -534,8 +570,14 @@
           receiver.y,
           glowRadius
         );
-        glow.addColorStop(0, active ? 'rgba(255, 241, 177, 0.76)' : 'rgba(255, 214, 122, 0.48)');
-        glow.addColorStop(0.4, active ? 'rgba(255, 192, 92, 0.24)' : 'rgba(255, 192, 92, 0.14)');
+        glow.addColorStop(
+          0,
+          active ? 'rgba(255, 241, 177, 0.76)' : 'rgba(255, 214, 122, 0.48)'
+        );
+        glow.addColorStop(
+          0.4,
+          active ? 'rgba(255, 192, 92, 0.24)' : 'rgba(255, 192, 92, 0.14)'
+        );
         glow.addColorStop(1, 'rgba(255, 170, 60, 0)');
         ctx.fillStyle = glow;
         ctx.beginPath();
@@ -544,7 +586,7 @@
       }
 
       ctx.fillStyle = active ? 'rgba(255, 232, 166, 0.95)' : 'rgba(13, 30, 24, 0.9)';
-      ctx.strokeStyle = active || targeted
+      ctx.strokeStyle = active || targeted || tutorialTarget
         ? 'rgba(255, 225, 147, 0.95)'
         : 'rgba(207, 168, 97, 0.72)';
       ctx.lineWidth = active ? 2.5 : 1.7;
@@ -605,7 +647,7 @@
       oscillator.stop(now + 0.43);
     }
 
-    _drawReflector(ctx, reflector, index) {
+    _drawReflector(ctx, reflector, index, aimTarget = false) {
       const { THEME } = this.config;
       const selected = index === this.selectedIndex;
       const tangentAngle = reflector.baseAngle + reflector.tilt;
@@ -614,10 +656,16 @@
       ctx.save();
       ctx.translate(reflector.x, reflector.y);
 
-      if (selected) {
+      if (selected || aimTarget) {
         const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, 54);
-        halo.addColorStop(0, 'rgba(169, 233, 207, 0.22)');
-        halo.addColorStop(1, 'rgba(169, 233, 207, 0)');
+        halo.addColorStop(
+          0,
+          selected ? 'rgba(169, 233, 207, 0.22)' : 'rgba(255, 211, 121, 0.24)'
+        );
+        halo.addColorStop(
+          1,
+          selected ? 'rgba(169, 233, 207, 0)' : 'rgba(255, 211, 121, 0)'
+        );
         ctx.fillStyle = halo;
         ctx.beginPath();
         ctx.arc(0, 0, 54, 0, Math.PI * 2);
@@ -666,7 +714,8 @@
       ctx.font = '600 11px "Segoe UI", sans-serif';
       ctx.fillStyle = selected ? THEME.GOLD_LIGHT : 'rgba(239, 234, 221, 0.82)';
       const sign = degrees > 0 ? '+' : '';
-      ctx.fillText(`${index + 1}  ${sign}${degrees}°`, reflector.x, reflector.y + 32);
+      const node = index === 0 ? 'NODE I' : 'NODE II';
+      ctx.fillText(`${node} · ${sign}${degrees}°`, reflector.x, reflector.y + 32);
       ctx.restore();
     }
   }

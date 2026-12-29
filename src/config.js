@@ -4,7 +4,7 @@
   const JadeCatoptric = (global.JadeCatoptric = global.JadeCatoptric || {});
 
   /**
-   * Central configuration for Jade Catoptric (Phases 4–8 — Solar Trial).
+   * Central configuration for Jade Catoptric (Phases 4–9 — Solar Trial).
    * Logical coordinates use a 1280x720 world framed cleanly inside any viewport.
    */
   JadeCatoptric.CONFIG = Object.freeze({
@@ -56,6 +56,7 @@
       ENERGY_RECOVERY_PER_SECOND: 18,
       STABILITY_RECOVERY_PER_SECOND: 12,
       RECEIVER_CHARGE_SECONDS: 1.4,
+      STARTING_TILTS: Object.freeze([0.12, -0.12]),
       RECEIVERS: Object.freeze([
         Object.freeze({ id: 'heart', label: 'Heart receiver', x: 640, y: 425, radius: 18 }),
         Object.freeze({ id: 'west', label: 'West receiver', x: 400, y: 500, radius: 18 }),
