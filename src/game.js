@@ -534,6 +534,9 @@
         return 'Trial complete';
       }
       if (this.state === 'failed') {
+        if (this.currentLevel === 2 && this.catoptric.player.health <= 0) {
+          return 'Shadow or stone impact';
+        }
         return 'Time expired';
       }
       if (this.loop.isPaused) {
@@ -616,6 +619,9 @@
         return 'All solar receivers are active. The jade tablet is restored.';
       }
       if (this.state === 'failed') {
+        if (this.currentLevel === 2 && this.catoptric.player.health <= 0) {
+          return 'The delayed shadow or a collapsing stone caught you. Restart the trial and choose a safer route.';
+        }
         return 'Time expired. Restart the trial and try a new route.';
       }
       if (this.currentLevel === 1 && this.catoptric.tutorialStep === 0) {
