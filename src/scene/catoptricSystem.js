@@ -15,6 +15,7 @@
       this.levelConfig = null;
       this.reflectors = [];
       this.receivers = [];
+      this.counterweights = [];
       this.selectedIndex = 0;
       this.player = {
         x: config.PLAYER.SPAWN_X,
@@ -60,6 +61,7 @@
       this._advanceTutorial(trace);
       this._drawSunlight(ctx, trace);
       this._drawShadowHazard(ctx);
+      this._drawCounterweights(ctx);
       const tutorialReceiverIndex = this.tutorialStep === 2
         ? 0
         : this.tutorialStep >= 3
@@ -187,6 +189,11 @@
         charge: 0,
         activated: false
       }));
+      this.counterweights = (this.levelConfig.COUNTERWEIGHTS || []).map(counterweight => ({
+        ...counterweight,
+        stress: 0,
+        broken: false
+      }));
       this.player.x = this.levelConfig.PLAYER_SPAWN.x;
       this.player.y = this.levelConfig.PLAYER_SPAWN.y;
       this.player.health = this.levelId === 2
@@ -221,6 +228,7 @@
       this._damageFlash = Math.max(0, this._damageFlash - dt);
       this._updatePlayer(dt);
       if (this.levelId === 2) {
+        this._updateCounterweights(dt);
         this._updateShadowHazard();
       } else {
         this.shadow = null;
@@ -330,6 +338,10 @@
       for (const receiver of this.receivers) {
         receiver.charge = 0;
         receiver.activated = false;
+      }
+      for (const counterweight of this.counterweights) {
+        counterweight.stress = 0;
+        counterweight.broken = false;
       }
     }
 
@@ -715,6 +727,95 @@
         }
       }
       ctx.restore();
+    }
+
+    _updateCounterweights(dt) {
+      for (const counterweight of this.counterweights) {
+        if (counterweight.broken) {
+          continue;
+        }
+        const distance = Math.hypot(
+          this.player.x - (counterweight.x + counterweight.width / 2),
+          this.player.y - (counterweight.y + counterweight.height / 2)
+        );
+        if (distance <= counterweight.TRIGGER_RADIUS) {
+          counterweight.stress = Math.min(
+            counterweight.COLLAPSE_SECONDS,
+            counterweight.stress + dt
+          );
+        } else {
+          counterweight.stress = Math.max(0, counterweight.stress - dt * 0.35);
+        }
+
+        if (counterweight.stress >= counterweight.COLLAPSE_SECONDS) {
+          counterweight.broken = true;
+          if (distance <= counterweight.DANGER_RADIUS) {
+            this.player.health = Math.max(0, this.player.health - 1);
+            this._damageFlash = 0.7;
+          }
+        }
+      }
+    }
+
+    _drawCounterweights(ctx) {
+      for (const counterweight of this.counterweights) {
+        const { x, y, width, height, stress, COLLAPSE_SECONDS, broken } = counterweight;
+        ctx.save();
+        if (broken) {
+          ctx.fillStyle = 'rgba(24, 28, 24, 0.78)';
+          for (let i = 0; i < 4; i++) {
+            const offset = (i - 1.5) * 8;
+            ctx.beginPath();
+            ctx.moveTo(x + width / 2 + offset, y + height - 4);
+            ctx.lineTo(x + width / 2 + offset + 5, y + height / 2);
+            ctx.lineTo(x + width / 2 + offset + 11, y + height - 8);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+          continue;
+        }
+
+        const progress = stress / COLLAPSE_SECONDS;
+        const warning = progress >= 0.62;
+        const pulse = warning ? 0.62 + (Math.sin(this.visualTime * 9) + 1) * 0.16 : 0.45;
+        ctx.fillStyle = 'rgba(4, 11, 9, 0.46)';
+        ctx.beginPath();
+        ctx.roundRect(x + 3, y + 5, width, height, 5);
+        ctx.fill();
+        const stone = ctx.createLinearGradient(x, y, x + width, y + height);
+        stone.addColorStop(0, warning ? '#b79b79' : '#aaa28f');
+        stone.addColorStop(1, warning ? '#57453d' : '#686d60');
+        ctx.fillStyle = stone;
+        ctx.strokeStyle = warning
+          ? `rgba(226, 122, 91, ${pulse})`
+          : 'rgba(234, 215, 173, 0.66)';
+        ctx.lineWidth = warning ? 2 : 1.3;
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        if (progress >= 0.25) {
+          ctx.strokeStyle = warning ? `rgba(44, 21, 21, ${pulse})` : 'rgba(46, 39, 34, 0.72)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x + width * 0.62, y + 3);
+          ctx.lineTo(x + width * 0.45, y + height * 0.42);
+          ctx.lineTo(x + width * 0.7, y + height * 0.58);
+          ctx.lineTo(x + width * 0.36, y + height - 3);
+          ctx.moveTo(x + width * 0.46, y + height * 0.42);
+          ctx.lineTo(x + width * 0.19, y + height * 0.33);
+          ctx.stroke();
+        }
+        if (warning) {
+          ctx.fillStyle = `rgba(232, 118, 83, ${pulse})`;
+          ctx.font = '600 9px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('CRACKING', x + width / 2, y - 6);
+        }
+        ctx.restore();
+      }
     }
 
     _drawDirectionArrow(ctx, segment, alpha) {

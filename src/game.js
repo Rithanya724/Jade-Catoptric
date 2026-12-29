@@ -403,6 +403,13 @@
         if (this.catoptric._damageFlash > 0) {
           return `Shadow strike · ${healthText}`;
         }
+        const unstableWeight = this.catoptric.counterweights.find(
+          counterweight => !counterweight.broken &&
+            counterweight.stress / counterweight.COLLAPSE_SECONDS >= 0.62
+        );
+        if (unstableWeight) {
+          return `Move away · ${unstableWeight.label} cracking · ${healthText}`;
+        }
         if (!this.catoptric.shutterOpen) {
           return `${healthText} · align four relays`;
         }
@@ -479,7 +486,7 @@
         ? `${remaining[0]} receiver`
         : `${remaining.slice(0, -1).join(', ')} and ${remaining[remaining.length - 1]} receivers`;
       return this.currentLevel === 2
-        ? `Avoid your three-second shadow trail. Four-node relay · focus the ${targetLabel}.`
+        ? `Avoid the delayed shadow and leave cracking stones. Four-node relay · focus the ${targetLabel}.`
         : `Two-node relay established · focus the ${targetLabel}.`;
     }
 

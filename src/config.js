@@ -106,6 +106,20 @@
           Object.freeze({ id: 'west-pillar', x: 330, y: 358, width: 36, height: 86 }),
           Object.freeze({ id: 'east-pillar', x: 920, y: 335, width: 42, height: 74 })
         ]),
+        COUNTERWEIGHTS: Object.freeze([
+          Object.freeze({
+            id: 'west-counterweight', label: 'West counterweight', x: 450, y: 478, width: 34, height: 30,
+            TRIGGER_RADIUS: 76, DANGER_RADIUS: 40, COLLAPSE_SECONDS: 8
+          }),
+          Object.freeze({
+            id: 'north-counterweight', label: 'North counterweight', x: 760, y: 360, width: 34, height: 30,
+            TRIGGER_RADIUS: 76, DANGER_RADIUS: 40, COLLAPSE_SECONDS: 8
+          }),
+          Object.freeze({
+            id: 'east-counterweight', label: 'East counterweight', x: 882, y: 500, width: 34, height: 30,
+            TRIGGER_RADIUS: 76, DANGER_RADIUS: 40, COLLAPSE_SECONDS: 8
+          })
+        ]),
         PATHS: Object.freeze([
           Object.freeze({ x: 307, y: 556, width: 180, height: 52 }),
           Object.freeze({ x: 441, y: 465, width: 52, height: 112 }),
