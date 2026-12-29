@@ -91,8 +91,11 @@
       this.elements.canvasEl.classList.add('is-ready');
       this.elements.canvasEl.setAttribute(
         'aria-label',
-        'Level one tutorial. Move with W A S D or click the terrace, aim two reflectors with the arrow keys or by dragging, and use Space to open or close the sunlight shutter.'
+        this.currentLevel === 1
+          ? 'Level one tutorial. Move with W A S D or click the terrace, aim two reflectors with the arrow keys or by dragging, and use Space to open or close the sunlight shutter.'
+          : 'Level two relay challenge. Move with W A S D or click the terrace, aim four reflectors with the arrow keys or by dragging, and use Space to open or close the sunlight shutter.'
       );
+      this._syncLevelAccessibility();
       this._showMainMenu();
       this._syncHud();
       this.loop.start();
@@ -106,6 +109,16 @@
       this._hideMainMenu();
       this._syncHud();
       this.elements.canvasEl.focus();
+    }
+
+    _syncLevelAccessibility() {
+      const levelNumber = this.currentLevel;
+      const receiverCount = this.catoptric.receivers.length;
+      const reflectorCount = this.catoptric.reflectors.length;
+      this.elements.canvasEl.setAttribute(
+        'aria-label',
+        `Level ${levelNumber} solar trial. Move with W A S D or click the terrace; use 1 through ${reflectorCount} to select reflectors, arrow keys or dragging to tilt, and Space to open or close the sunlight shutter. Activate ${receiverCount} receivers.`
+      );
     }
 
     pause() {
@@ -492,6 +505,7 @@
         this.state = 'ready';
         this.timeRemaining = this.catoptric.levelConfig.GAMEPLAY.TIMER_SECONDS;
         this._hideVictory();
+        this._syncLevelAccessibility();
         this._syncHud();
         return;
       }
