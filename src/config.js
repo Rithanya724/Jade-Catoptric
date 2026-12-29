@@ -49,18 +49,18 @@
     }),
 
     GAMEPLAY: Object.freeze({
-      TIMER_SECONDS: 180,
+      TIMER_SECONDS: 240,
       ENERGY_CAPACITY: 100,
-      ENERGY_DRAIN_PER_SECOND: 14,
-      ENERGY_WASTE_PER_SECOND: 18,
-      ENERGY_RECOVERY_PER_SECOND: 18,
-      STABILITY_RECOVERY_PER_SECOND: 12,
-      RECEIVER_CHARGE_SECONDS: 1.4,
+      ENERGY_DRAIN_PER_SECOND: 10,
+      ENERGY_WASTE_PER_SECOND: 14,
+      ENERGY_RECOVERY_PER_SECOND: 24,
+      STABILITY_RECOVERY_PER_SECOND: 18,
+      RECEIVER_CHARGE_SECONDS: 0.9,
       STARTING_TILTS: Object.freeze([0.12, -0.12]),
       RECEIVERS: Object.freeze([
-        Object.freeze({ id: 'heart', label: 'Heart receiver', x: 640, y: 425, radius: 18 }),
-        Object.freeze({ id: 'west', label: 'West receiver', x: 400, y: 500, radius: 18 }),
-        Object.freeze({ id: 'east', label: 'East receiver', x: 820, y: 560, radius: 18 })
+        Object.freeze({ id: 'heart', label: 'Heart receiver', x: 640, y: 425, radius: 24 }),
+        Object.freeze({ id: 'west', label: 'West receiver', x: 400, y: 500, radius: 24 }),
+        Object.freeze({ id: 'east', label: 'East receiver', x: 820, y: 560, radius: 24 })
       ])
     }),
 
@@ -71,13 +71,13 @@
         PLAYER_SPAWN: Object.freeze({ x: 330, y: 580 }),
         STARTING_TILTS: Object.freeze([-0.04, 0.46, 0.1, 0.71]),
         GAMEPLAY: Object.freeze({
-          TIMER_SECONDS: 240,
+          TIMER_SECONDS: 300,
           ENERGY_CAPACITY: 100,
-          ENERGY_DRAIN_PER_SECOND: 18,
-          ENERGY_WASTE_PER_SECOND: 24,
-          ENERGY_RECOVERY_PER_SECOND: 10,
-          STABILITY_RECOVERY_PER_SECOND: 8,
-          RECEIVER_CHARGE_SECONDS: 1.8
+          ENERGY_DRAIN_PER_SECOND: 12,
+          ENERGY_WASTE_PER_SECOND: 16,
+          ENERGY_RECOVERY_PER_SECOND: 16,
+          STABILITY_RECOVERY_PER_SECOND: 14,
+          RECEIVER_CHARGE_SECONDS: 1.2
         }),
         HAZARD: Object.freeze({
           SHADOW_DELAY_SECONDS: 3,
@@ -96,10 +96,10 @@
           Object.freeze({ id: 'relay-4', label: 'Relay IV', x: 860, y: 520 })
         ]),
         RECEIVERS: Object.freeze([
-          Object.freeze({ id: 'west', label: 'West receiver', x: 395, y: 460, radius: 16 }),
-          Object.freeze({ id: 'heart', label: 'Heart receiver', x: 588, y: 575, radius: 16 }),
-          Object.freeze({ id: 'east', label: 'East receiver', x: 930, y: 450, radius: 16 }),
-          Object.freeze({ id: 'gate', label: 'Gate receiver', x: 485, y: 575, radius: 16 })
+          Object.freeze({ id: 'west', label: 'West receiver', x: 395, y: 460, radius: 22 }),
+          Object.freeze({ id: 'heart', label: 'Heart receiver', x: 588, y: 575, radius: 22 }),
+          Object.freeze({ id: 'east', label: 'East receiver', x: 930, y: 450, radius: 22 }),
+          Object.freeze({ id: 'gate', label: 'Gate receiver', x: 485, y: 575, radius: 22 })
         ]),
         STONE_STRUCTURES: Object.freeze([
           Object.freeze({ id: 'north-pillar', x: 525, y: 245, width: 40, height: 92 }),

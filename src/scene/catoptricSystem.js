@@ -287,7 +287,7 @@
 
       const hitReceiver = trace.receiverHit;
       const receiver = hitReceiver && this.receivers[hitReceiver.index];
-      const focused = receiver && !receiver.activated && hitReceiver.focus >= 0.65;
+      const focused = receiver && !receiver.activated && hitReceiver.focus >= 0.42;
       const energyDrain = focused
         ? gameplay.ENERGY_DRAIN_PER_SECOND
         : gameplay.ENERGY_WASTE_PER_SECOND;
