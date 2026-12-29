@@ -523,6 +523,11 @@ body {
 .victory-actions {
   display: flex;
   justify-content: center;
+  gap: 8px;
+}
+
+.state-actions {
+  flex-wrap: wrap;
 }
 
 .victory-button {

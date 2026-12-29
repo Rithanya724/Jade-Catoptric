@@ -28,6 +28,7 @@
     <canvas
       id="game-canvas"
       class="game-canvas"
+      tabindex="0"
       aria-label="Jade Catoptric imperial terrace garden canvas"
     ></canvas>
 
@@ -193,6 +194,67 @@
       <span class="caption-sep">·</span>
       <span>WASD or click move · drag or arrows tilt · 1–4 select · Space beam · P pause · R restart</span>
     </footer>
+
+    <section
+      id="main-menu-overlay"
+      class="victory-overlay is-visible state-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="main-menu-title"
+      aria-hidden="false"
+    >
+      <div class="victory-card">
+        <div class="victory-sigil" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="victory-eyebrow">A JADE CATOPTRIC TRIAL</p>
+        <h2 id="main-menu-title">Restore the Sunlit Gardens</h2>
+        <p class="victory-message">Guide sunlight through ancient reflectors, awaken the receivers, and carry the light safely across two terrace gardens.</p>
+        <div class="victory-actions">
+          <button id="btn-start-game" class="victory-button" type="button">Begin Level I</button>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="pause-overlay"
+      class="victory-overlay state-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pause-title"
+      aria-hidden="true"
+      hidden
+    >
+      <div class="victory-card">
+        <p class="victory-eyebrow">THE TERRACE IS STILL</p>
+        <h2 id="pause-title">Trial Paused</h2>
+        <p class="victory-message">Take a moment. Your current level and progress are safe.</p>
+        <div class="victory-actions state-actions">
+          <button id="btn-resume-game" class="victory-button" type="button">Resume</button>
+          <button id="btn-pause-restart" class="victory-button secondary" type="button">Restart Level</button>
+          <button id="btn-pause-menu" class="victory-button secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="gameover-overlay"
+      class="victory-overlay state-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gameover-title"
+      aria-describedby="gameover-message"
+      aria-hidden="true"
+      hidden
+    >
+      <div class="victory-card">
+        <p class="victory-eyebrow">THE LIGHT HAS FADED</p>
+        <h2 id="gameover-title">Trial Lost</h2>
+        <p id="gameover-message" class="victory-message">The terrace needs another attempt.</p>
+        <div class="victory-actions state-actions">
+          <button id="btn-gameover-restart" class="victory-button" type="button">Restart Level</button>
+          <button id="btn-gameover-menu" class="victory-button secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
 
     <section
       id="victory-overlay"

@@ -30,7 +30,8 @@
       this.elements = elements;
       this.config = config;
       this.currentLevel = 1;
-      this.state = 'ready';
+      this.state = 'menu';
+      this._pausedState = 'ready';
       this.timeRemaining = config.GAMEPLAY.TIMER_SECONDS;
       this._hudRefreshTimer = 0;
 
@@ -71,6 +72,9 @@
       this._boundToggleBeam = this.toggleBeam.bind(this);
       this._boundToggleSound = this.toggleSound.bind(this);
       this._boundRestart = this.restart.bind(this);
+      this._boundStartGame = this.startGame.bind(this);
+      this._boundResumeGame = this.resume.bind(this);
+      this._boundReturnToMenu = this.returnToMainMenu.bind(this);
       this._boundContinueLevel = this.continueToLevelTwo.bind(this);
       this._boundReplayLevel = this.restart.bind(this);
       this._boundKeyDown = this._handleKeyDown.bind(this);
@@ -89,13 +93,30 @@
         'aria-label',
         'Level one tutorial. Move with W A S D or click the terrace, aim two reflectors with the arrow keys or by dragging, and use Space to open or close the sunlight shutter.'
       );
+      this._showMainMenu();
       this._syncHud();
       this.loop.start();
     }
 
+    startGame() {
+      if (this.state !== 'menu') {
+        return;
+      }
+      this.state = 'ready';
+      this._hideMainMenu();
+      this._syncHud();
+      this.elements.canvasEl.focus();
+    }
+
     pause() {
+      if (this.state !== 'ready' && this.state !== 'playing') {
+        return;
+      }
+      this._pausedState = this.state;
+      this.state = 'paused';
       this.loop.pause();
       this._syncLoopUi(true);
+      this._showPause();
       this._syncHud();
     }
 
@@ -105,16 +126,22 @@
     }
 
     resume() {
+      if (this.state === 'paused') {
+        this.state = this._pausedState;
+      }
       this.loop.resume();
       this._syncLoopUi(false);
+      this._hidePause();
       this._syncHud();
     }
 
     togglePause() {
-      const paused = this.loop.togglePause();
-      this._syncLoopUi(paused);
-      this._syncHud();
-      return paused;
+      if (this.loop.isPaused) {
+        this.resume();
+        return false;
+      }
+      this.pause();
+      return this.loop.isPaused;
     }
 
     toggleBeam() {
@@ -131,9 +158,29 @@
       this.timeRemaining = this.catoptric.levelConfig.GAMEPLAY.TIMER_SECONDS;
       this._hudRefreshTimer = 0;
       this._hideVictory();
+      this._hidePause();
+      this._hideGameOver();
+      this._hideMainMenu();
       if (this.loop.isPaused) {
         this.resume();
       }
+      this._syncHud();
+    }
+
+    returnToMainMenu() {
+      this.currentLevel = 1;
+      this.catoptric.setLevel(1);
+      this.state = 'menu';
+      this._pausedState = 'ready';
+      this.timeRemaining = this.catoptric.levelConfig.GAMEPLAY.TIMER_SECONDS;
+      this._hideVictory();
+      this._hidePause();
+      this._hideGameOver();
+      if (this.loop.isPaused) {
+        this.loop.resume();
+        this._syncLoopUi(false);
+      }
+      this._showMainMenu();
       this._syncHud();
     }
 
@@ -152,6 +199,14 @@
 
     _update(fixedDt) {
       this.ambience.update(fixedDt);
+      if (
+        this.state === 'menu' ||
+        this.state === 'paused' ||
+        this.state === 'complete' ||
+        this.state === 'failed'
+      ) {
+        return;
+      }
       this._startTimerIfNeeded();
       this.catoptric.update(fixedDt);
 
@@ -161,6 +216,7 @@
           this.state = 'failed';
           this.catoptric.finish();
           this.catoptric.playFeedback('defeat');
+          this._showGameOver();
         } else if (
           this.catoptric.activatedCount === this.catoptric.receivers.length &&
           this.catoptric.lastTrace &&
@@ -174,6 +230,7 @@
           this.state = 'failed';
           this.catoptric.finish();
           this.catoptric.playFeedback('defeat');
+          this._showGameOver();
         }
       }
 
@@ -307,6 +364,58 @@
       const muted = this.catoptric.soundMuted;
       button.textContent = muted ? 'Sound: Off' : 'Sound: On';
       button.setAttribute('aria-pressed', String(muted));
+    }
+
+    _showMainMenu() {
+      this._setOverlayVisible(this.elements.mainMenuOverlayEl, true);
+      if (this.elements.startGameBtn) {
+        this.elements.startGameBtn.focus();
+      }
+    }
+
+    _hideMainMenu() {
+      this._setOverlayVisible(this.elements.mainMenuOverlayEl, false);
+    }
+
+    _showPause() {
+      this._setOverlayVisible(this.elements.pauseOverlayEl, true);
+      if (this.elements.resumeGameBtn) {
+        this.elements.resumeGameBtn.focus();
+      }
+    }
+
+    _hidePause() {
+      this._setOverlayVisible(this.elements.pauseOverlayEl, false);
+    }
+
+    _showGameOver() {
+      this._setOverlayVisible(this.elements.gameoverOverlayEl, true);
+      if (this.elements.gameoverMessageEl) {
+        this.elements.gameoverMessageEl.textContent =
+          this.currentLevel === 2 && this.catoptric.player.health <= 0
+            ? 'The trailing shadow or a collapsing weight caught you. Restart and try another route.'
+            : 'Time ran out before every receiver could be activated. Restart and try a more efficient route.';
+      }
+      if (this.elements.gameoverRestartBtn) {
+        this.elements.gameoverRestartBtn.focus();
+      }
+    }
+
+    _hideGameOver() {
+      this._setOverlayVisible(this.elements.gameoverOverlayEl, false);
+    }
+
+    _setOverlayVisible(overlay, visible) {
+      if (!overlay) {
+        return;
+      }
+      overlay.hidden = !visible;
+      overlay.setAttribute('aria-hidden', String(!visible));
+      if (visible) {
+        global.requestAnimationFrame(() => overlay.classList.add('is-visible'));
+      } else {
+        overlay.classList.remove('is-visible');
+      }
     }
 
     _showVictory() {
@@ -549,6 +658,24 @@
       if (this.elements.replayLevelBtn) {
         this.elements.replayLevelBtn.addEventListener('click', this._boundReplayLevel);
       }
+      if (this.elements.startGameBtn) {
+        this.elements.startGameBtn.addEventListener('click', this._boundStartGame);
+      }
+      if (this.elements.resumeGameBtn) {
+        this.elements.resumeGameBtn.addEventListener('click', this._boundResumeGame);
+      }
+      if (this.elements.pauseRestartBtn) {
+        this.elements.pauseRestartBtn.addEventListener('click', this._boundRestart);
+      }
+      if (this.elements.gameoverRestartBtn) {
+        this.elements.gameoverRestartBtn.addEventListener('click', this._boundRestart);
+      }
+      if (this.elements.pauseMenuBtn) {
+        this.elements.pauseMenuBtn.addEventListener('click', this._boundReturnToMenu);
+      }
+      if (this.elements.gameoverMenuBtn) {
+        this.elements.gameoverMenuBtn.addEventListener('click', this._boundReturnToMenu);
+      }
       window.addEventListener('keydown', this._boundKeyDown);
       window.addEventListener('keyup', this._boundKeyUp);
     }
@@ -572,6 +699,24 @@
       if (this.elements.replayLevelBtn) {
         this.elements.replayLevelBtn.removeEventListener('click', this._boundReplayLevel);
       }
+      if (this.elements.startGameBtn) {
+        this.elements.startGameBtn.removeEventListener('click', this._boundStartGame);
+      }
+      if (this.elements.resumeGameBtn) {
+        this.elements.resumeGameBtn.removeEventListener('click', this._boundResumeGame);
+      }
+      if (this.elements.pauseRestartBtn) {
+        this.elements.pauseRestartBtn.removeEventListener('click', this._boundRestart);
+      }
+      if (this.elements.gameoverRestartBtn) {
+        this.elements.gameoverRestartBtn.removeEventListener('click', this._boundRestart);
+      }
+      if (this.elements.pauseMenuBtn) {
+        this.elements.pauseMenuBtn.removeEventListener('click', this._boundReturnToMenu);
+      }
+      if (this.elements.gameoverMenuBtn) {
+        this.elements.gameoverMenuBtn.removeEventListener('click', this._boundReturnToMenu);
+      }
       window.removeEventListener('keydown', this._boundKeyDown);
       window.removeEventListener('keyup', this._boundKeyUp);
     }
@@ -580,17 +725,46 @@
       if (event.repeat) {
         return;
       }
-      if (this.state === 'complete' && event.code === 'Tab') {
-        const actions = [this.elements.continueLevelBtn, this.elements.replayLevelBtn]
-          .filter(button => button && !button.hidden && !button.disabled);
-        if (actions.length) {
-          const currentIndex = actions.indexOf(document.activeElement);
-          const nextIndex = event.shiftKey
-            ? (currentIndex <= 0 ? actions.length - 1 : currentIndex - 1)
-            : (currentIndex < 0 || currentIndex === actions.length - 1 ? 0 : currentIndex + 1);
+      if (this.state === 'menu') {
+        if (event.code === 'Enter' || event.code === 'Space') {
           event.preventDefault();
-          actions[nextIndex].focus();
+          this.startGame();
         }
+        return;
+      }
+      if (this.state === 'paused') {
+        if (event.code === 'Tab') {
+          this._trapFocus(event, [
+            this.elements.resumeGameBtn,
+            this.elements.pauseRestartBtn,
+            this.elements.pauseMenuBtn
+          ]);
+        } else if (event.code === 'KeyP' || event.code === 'Escape') {
+          event.preventDefault();
+          this.resume();
+        } else if (event.code === 'KeyR') {
+          event.preventDefault();
+          this.restart();
+        }
+        return;
+      }
+      if (this.state === 'failed') {
+        if (event.code === 'Tab') {
+          this._trapFocus(event, [
+            this.elements.gameoverRestartBtn,
+            this.elements.gameoverMenuBtn
+          ]);
+        } else if (event.code === 'KeyR') {
+          event.preventDefault();
+          this.restart();
+        } else if (event.code === 'Escape') {
+          event.preventDefault();
+          this.returnToMainMenu();
+        }
+        return;
+      }
+      if (this.state === 'complete' && event.code === 'Tab') {
+        this._trapFocus(event, [this.elements.continueLevelBtn, this.elements.replayLevelBtn]);
         return;
       }
       if (this.state === 'complete' && event.code !== 'KeyR') {
@@ -618,6 +792,19 @@
         event.preventDefault();
         this.togglePause();
       }
+    }
+
+    _trapFocus(event, buttons) {
+      const actions = buttons.filter(button => button && !button.hidden && !button.disabled);
+      if (!actions.length) {
+        return;
+      }
+      const currentIndex = actions.indexOf(document.activeElement);
+      const nextIndex = event.shiftKey
+        ? (currentIndex <= 0 ? actions.length - 1 : currentIndex - 1)
+        : (currentIndex < 0 || currentIndex === actions.length - 1 ? 0 : currentIndex + 1);
+      event.preventDefault();
+      actions[nextIndex].focus();
     }
 
     _handleKeyUp(event) {
