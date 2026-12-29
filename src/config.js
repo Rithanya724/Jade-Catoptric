@@ -4,7 +4,7 @@
   const JadeCatoptric = (global.JadeCatoptric = global.JadeCatoptric || {});
 
   /**
-   * Central configuration for Jade Catoptric (Phase 3 — Player Character).
+   * Central configuration for Jade Catoptric (Phases 4–8 — Solar Trial).
    * Logical coordinates use a 1280x720 world framed cleanly inside any viewport.
    */
   JadeCatoptric.CONFIG = Object.freeze({
@@ -46,6 +46,21 @@
       MOVE_SPEED: 185,
       ACCEL: 15,
       DECEL: 17
+    }),
+
+    GAMEPLAY: Object.freeze({
+      TIMER_SECONDS: 180,
+      ENERGY_CAPACITY: 100,
+      ENERGY_DRAIN_PER_SECOND: 14,
+      ENERGY_WASTE_PER_SECOND: 18,
+      ENERGY_RECOVERY_PER_SECOND: 18,
+      STABILITY_RECOVERY_PER_SECOND: 12,
+      RECEIVER_CHARGE_SECONDS: 1.4,
+      RECEIVERS: Object.freeze([
+        Object.freeze({ id: 'heart', label: 'Heart receiver', x: 640, y: 425, radius: 18 }),
+        Object.freeze({ id: 'west', label: 'West receiver', x: 400, y: 500, radius: 18 }),
+        Object.freeze({ id: 'east', label: 'East receiver', x: 820, y: 560, radius: 18 })
+      ])
     }),
 
     LOOP: Object.freeze({

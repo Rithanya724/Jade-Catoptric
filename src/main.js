@@ -15,8 +15,35 @@
       stageEl,
       canvasEl,
       toggleLoopBtn: document.getElementById('btn-toggle-loop'),
+      toggleBeamBtn: document.getElementById('btn-toggle-beam'),
+      restartBtn: document.getElementById('btn-restart'),
       loopBtnLabelEl: document.getElementById('loop-btn-label'),
-      fpsReadoutEl: document.getElementById('fps-readout')
+      fpsReadoutEl: document.getElementById('fps-readout'),
+      gameplayHud: {
+        levelEl: document.getElementById('level-readout'),
+        playerStatusEl: document.getElementById('player-status'),
+        objectiveEl: document.getElementById('objective-copy'),
+        receiverCountEl: document.getElementById('receiver-count'),
+        timerEl: document.getElementById('timer-readout'),
+        energyMeterEl: document.getElementById('energy-meter'),
+        energyFillEl: document.getElementById('energy-meter-fill'),
+        energyValueEl: document.getElementById('energy-value'),
+        objectiveMeterEl: document.getElementById('objective-meter'),
+        objectiveFillEl: document.getElementById('objective-meter-fill'),
+        beamLabelEl: document.getElementById('beam-btn-label'),
+        stabilityMeters: [
+          {
+            meter: document.getElementById('reflector-1-stability'),
+            fill: document.getElementById('reflector-1-stability-fill'),
+            value: document.getElementById('reflector-1-stability-value')
+          },
+          {
+            meter: document.getElementById('reflector-2-stability'),
+            fill: document.getElementById('reflector-2-stability-fill'),
+            value: document.getElementById('reflector-2-stability-value')
+          }
+        ]
+      }
     });
 
     game.start();

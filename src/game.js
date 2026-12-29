@@ -4,8 +4,7 @@
   const JadeCatoptric = (global.JadeCatoptric = global.JadeCatoptric || {});
 
   /**
-   * Central coordinator for Jade Catoptric (Phase 4).
-   * Orchestrates the responsive scene, interactive catoptric system, HUD, and game loop.
+   * Central coordinator for the solar trial, interactive catoptric system, HUD, and game loop.
    */
   class Game {
     /**
@@ -13,15 +12,20 @@
      *   stageEl: HTMLElement,
      *   canvasEl: HTMLCanvasElement,
      *   toggleLoopBtn?: HTMLButtonElement | null,
+     *   toggleBeamBtn?: HTMLButtonElement | null,
+     *   restartBtn?: HTMLButtonElement | null,
      *   loopBtnLabelEl?: HTMLElement | null,
-     *   fpsReadoutEl?: HTMLElement | null
+     *   fpsReadoutEl?: HTMLElement | null,
+     *   gameplayHud?: object
      * }} elements
      * @param {object} [config]
      */
     constructor(elements, config = JadeCatoptric.CONFIG) {
       this.elements = elements;
       this.config = config;
-      this.state = 'sanctuary';
+      this.state = 'ready';
+      this.timeRemaining = config.GAMEPLAY.TIMER_SECONDS;
+      this._hudRefreshTimer = 0;
 
       this.viewport = new JadeCatoptric.Viewport(elements.canvasEl, elements.stageEl, {
         worldWidth: config.WORLD.WIDTH,
@@ -56,6 +60,8 @@
       });
 
       this._boundTogglePause = this.togglePause.bind(this);
+      this._boundToggleBeam = this.toggleBeam.bind(this);
+      this._boundRestart = this.restart.bind(this);
       this._boundKeyDown = this._handleKeyDown.bind(this);
       this._bindControls();
     }
@@ -69,25 +75,48 @@
       this.elements.canvasEl.classList.add('is-ready');
       this.elements.canvasEl.setAttribute(
         'aria-label',
-        'Jade Catoptric terrace. Drag either reflector to redirect sunlight, or press 1 or 2 to select one and use the arrow keys to tilt it.'
+        'Jade Catoptric solar trial. Aim the linked reflectors at all three receivers. Drag to tilt, use 1 or 2 and the arrow keys, and press Space to open or close the beam.'
       );
+      this._syncHud();
       this.loop.start();
     }
 
     pause() {
       this.loop.pause();
       this._syncLoopUi(true);
+      this._syncHud();
     }
 
     resume() {
       this.loop.resume();
       this._syncLoopUi(false);
+      this._syncHud();
     }
 
     togglePause() {
       const paused = this.loop.togglePause();
       this._syncLoopUi(paused);
+      this._syncHud();
       return paused;
+    }
+
+    toggleBeam() {
+      if (!this.catoptric.toggleShutter()) {
+        return;
+      }
+      this._startTimerIfNeeded();
+      this._syncHud();
+    }
+
+    restart() {
+      this.catoptric.reset();
+      this.state = 'ready';
+      this.timeRemaining = this.config.GAMEPLAY.TIMER_SECONDS;
+      this._hudRefreshTimer = 0;
+      if (this.loop.isPaused) {
+        this.resume();
+      }
+      this._syncHud();
     }
 
     /**
@@ -105,6 +134,25 @@
 
     _update(fixedDt) {
       this.ambience.update(fixedDt);
+      this._startTimerIfNeeded();
+      this.catoptric.update(fixedDt);
+
+      if (this.state === 'playing') {
+        this.timeRemaining = Math.max(0, this.timeRemaining - fixedDt);
+        if (this.catoptric.activatedCount === this.catoptric.receivers.length) {
+          this.state = 'complete';
+          this.catoptric.finish();
+        } else if (this.timeRemaining <= 0) {
+          this.state = 'failed';
+          this.catoptric.finish();
+        }
+      }
+
+      this._hudRefreshTimer += fixedDt;
+      if (this._hudRefreshTimer >= 0.1) {
+        this._hudRefreshTimer = 0;
+        this._syncHud();
+      }
     }
 
     _render(alpha) {
@@ -139,9 +187,134 @@
       }
     }
 
+    _startTimerIfNeeded() {
+      if (this.state === 'ready' && this.catoptric.shutterOpen) {
+        this.state = 'playing';
+      }
+    }
+
+    _syncHud() {
+      const hud = this.elements.gameplayHud;
+      if (!hud) {
+        return;
+      }
+
+      const setText = (element, text) => {
+        if (element && element.textContent !== text) {
+          element.textContent = text;
+        }
+      };
+      const activatedCount = this.catoptric.activatedCount;
+      const receiverCount = this.catoptric.receivers.length;
+      const activeReceiver = this.catoptric.receivers.find(receiver => !receiver.activated && receiver.charge > 0);
+      const partialProgress = activeReceiver ? activeReceiver.charge : 0;
+      const totalProgress = ((activatedCount + partialProgress) / receiverCount) * 100;
+
+      setText(hud.levelEl, 'Level I · Sun Temple');
+      setText(hud.playerStatusEl, this._getPlayerStatus());
+      setText(
+        hud.objectiveEl,
+        this.state === 'complete'
+          ? 'All solar receivers are active. The jade tablet is restored.'
+          : this.state === 'failed'
+            ? 'Time expired. Restart the trial and try a new route.'
+            : 'Redirect sunlight to charge all three receivers.'
+      );
+      setText(hud.receiverCountEl, `${activatedCount} / ${receiverCount}`);
+      setText(hud.timerEl, this._formatTime(this.timeRemaining));
+      if (hud.timerEl) {
+        hud.timerEl.dateTime = `PT${Math.ceil(this.timeRemaining)}S`;
+        hud.timerEl.parentElement.classList.toggle(
+          'is-low',
+          this.state === 'playing' && this.timeRemaining <= 30
+        );
+      }
+      setText(hud.energyValueEl, `${Math.ceil(this.catoptric.energy)}%`);
+      this._setMeter(hud.energyMeterEl, hud.energyFillEl, this.catoptric.energy, 100);
+      if (hud.energyMeterEl) {
+        hud.energyMeterEl.classList.toggle('is-low', this.catoptric.energy < 25);
+      }
+      this._setMeter(hud.objectiveMeterEl, hud.objectiveFillEl, totalProgress, 100);
+
+      for (let i = 0; i < hud.stabilityMeters.length; i++) {
+        const stability = this.catoptric.reflectors[i].stability;
+        this._setMeter(hud.stabilityMeters[i].meter, hud.stabilityMeters[i].fill, stability, 100);
+        setText(hud.stabilityMeters[i].value, `${Math.round(stability)}%`);
+      }
+
+      if (this.elements.toggleBeamBtn) {
+        const beamLabel = this.catoptric.shutterOpen ? 'Close beam' : 'Open beam';
+        setText(hud.beamLabelEl, beamLabel);
+        this.elements.toggleBeamBtn.setAttribute('aria-pressed', String(this.catoptric.shutterOpen));
+        this.elements.toggleBeamBtn.disabled =
+          this.catoptric.finished || (!this.catoptric.shutterOpen && this.catoptric.energy <= 0);
+      }
+      if (this.elements.restartBtn) {
+        this.elements.restartBtn.disabled = false;
+      }
+    }
+
+    _getPlayerStatus() {
+      if (this.state === 'complete') {
+        return 'Trial complete';
+      }
+      if (this.state === 'failed') {
+        return 'Time expired';
+      }
+      if (this.loop.isPaused) {
+        return 'Paused';
+      }
+      if (!this.catoptric.shutterOpen) {
+        if (this.state === 'ready') {
+          return 'Ready · aim and open beam';
+        }
+        return this.catoptric.energy < 100
+          ? 'Shutter closed · recharging'
+          : 'Beam closed · energy saved';
+      }
+
+      const trace = this.catoptric.lastTrace;
+      if (trace && !trace.reflectorHits[1]) {
+        return 'Align reflector 1 with reflector 2';
+      }
+      if (trace && trace.receiverHit) {
+        const receiver = this.catoptric.receivers[trace.receiverHit.index];
+        if (receiver.activated) {
+          return `${receiver.label} active · aim for another`;
+        }
+        return trace.receiverHit.focus >= 0.65
+          ? `Charging ${receiver.label}`
+          : `Center beam on ${receiver.label}`;
+      }
+      return 'Aim the beam at a receiver';
+    }
+
+    _setMeter(meter, fill, value, max) {
+      const bounded = Math.max(0, Math.min(max, value));
+      if (meter) {
+        meter.setAttribute('aria-valuenow', String(Math.round(bounded)));
+      }
+      if (fill) {
+        fill.style.width = `${(bounded / max) * 100}%`;
+      }
+    }
+
+    _formatTime(seconds) {
+      const remaining = Math.max(0, Math.ceil(seconds));
+      const minutes = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
     _bindControls() {
       if (this.elements.toggleLoopBtn) {
         this.elements.toggleLoopBtn.addEventListener('click', this._boundTogglePause);
+      }
+      if (this.elements.toggleBeamBtn) {
+        this.elements.toggleBeamBtn.addEventListener('click', this._boundToggleBeam);
+      }
+      if (this.elements.restartBtn) {
+        this.elements.restartBtn.addEventListener('click', this._boundRestart);
       }
       window.addEventListener('keydown', this._boundKeyDown);
     }
@@ -149,6 +322,12 @@
     _unbindControls() {
       if (this.elements.toggleLoopBtn) {
         this.elements.toggleLoopBtn.removeEventListener('click', this._boundTogglePause);
+      }
+      if (this.elements.toggleBeamBtn) {
+        this.elements.toggleBeamBtn.removeEventListener('click', this._boundToggleBeam);
+      }
+      if (this.elements.restartBtn) {
+        this.elements.restartBtn.removeEventListener('click', this._boundRestart);
       }
       window.removeEventListener('keydown', this._boundKeyDown);
     }
@@ -161,8 +340,18 @@
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
         return;
       }
+      if (tag === 'BUTTON' && event.code === 'Space') {
+        return;
+      }
       if (this.catoptric.handleKeyDown(event)) {
         event.preventDefault();
+        this._startTimerIfNeeded();
+        this._syncHud();
+        return;
+      }
+      if (event.code === 'KeyR') {
+        event.preventDefault();
+        this.restart();
         return;
       }
       if (event.code === 'KeyP') {

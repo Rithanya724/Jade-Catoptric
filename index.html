@@ -42,31 +42,122 @@
         </span>
         <div class="plaque-text">
           <h1 class="game-title">Jade Catoptric</h1>
-          <p class="game-subtitle">Imperial Terrace Sanctuary</p>
+          <p class="game-subtitle">Level I · Sun Temple</p>
         </div>
       </div>
 
       <div class="loop-hud" aria-label="Simulation controls">
-        <span id="fps-readout" class="fps-readout" title="Render frame rate">60 FPS</span>
+        <div class="mission-clock" aria-label="Time remaining">
+          <span class="hud-kicker">TIME</span>
+          <time id="timer-readout" datetime="PT3M">03:00</time>
+        </div>
+        <button
+          id="btn-toggle-beam"
+          class="hud-button beam-button"
+          type="button"
+          aria-pressed="false"
+          title="Open or close the sunlight shutter (Space)"
+        >
+          <span class="status-dot beam-status-dot" aria-hidden="true"></span>
+          <span id="beam-btn-label">Open beam</span>
+        </button>
         <button
           id="btn-toggle-loop"
           class="hud-button"
           type="button"
           aria-pressed="false"
-          title="Pause or resume terrace ambience (P)"
+          title="Pause or resume the solar trial (P)"
         >
           <span class="status-dot" aria-hidden="true"></span>
           <span id="loop-btn-label">Pause</span>
         </button>
+        <button
+          id="btn-restart"
+          class="hud-button restart-button"
+          type="button"
+          title="Restart the solar trial (R)"
+        >Restart</button>
       </div>
     </header>
+
+    <section class="gameplay-hud" aria-label="Solar trial status">
+      <div class="mission-heading">
+        <span id="level-readout" class="hud-kicker">LEVEL I · SUN TEMPLE</span>
+        <span id="player-status" class="player-status" aria-live="polite">Ready · aim and open beam</span>
+      </div>
+      <p id="objective-copy" class="objective-copy">
+        Redirect sunlight to charge all three receivers.
+      </p>
+
+      <div class="hud-meter-row">
+        <span>Receivers</span>
+        <span id="receiver-count">0 / 3</span>
+      </div>
+      <div
+        id="objective-meter"
+        class="hud-meter objective-meter"
+        role="progressbar"
+        aria-label="Solar receiver objective progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <span id="objective-meter-fill"></span>
+      </div>
+
+      <div class="hud-meter-row energy-heading">
+        <span>Sunlight energy</span>
+        <span id="energy-value">100%</span>
+      </div>
+      <div
+        id="energy-meter"
+        class="hud-meter energy-meter"
+        role="meter"
+        aria-label="Available sunlight energy"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="100"
+      >
+        <span id="energy-meter-fill"></span>
+      </div>
+
+      <div class="stability-list" aria-label="Reflector stability">
+        <span class="stability-heading hud-kicker">REFLECTOR STABILITY</span>
+        <div class="stability-row">
+          <span>Reflector I</span>
+          <div
+            id="reflector-1-stability"
+            class="hud-meter stability-meter"
+            role="meter"
+            aria-label="Reflector one stability"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="100"
+          ><span id="reflector-1-stability-fill"></span></div>
+          <span id="reflector-1-stability-value">100%</span>
+        </div>
+        <div class="stability-row">
+          <span>Reflector II</span>
+          <div
+            id="reflector-2-stability"
+            class="hud-meter stability-meter"
+            role="meter"
+            aria-label="Reflector two stability"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="100"
+          ><span id="reflector-2-stability-fill"></span></div>
+          <span id="reflector-2-stability-value">100%</span>
+        </div>
+      </div>
+    </section>
 
     <footer class="terrace-caption" aria-label="Catoptric controls">
       <span>Level I · Jade Catoptric</span>
       <span class="caption-sep">·</span>
       <span>Drag to tilt</span>
       <span class="caption-sep">·</span>
-      <span>Arrows tilt · 1/2 select · P pause</span>
+      <span>Arrows tilt · 1/2 select · Space beam · P pause · R restart</span>
     </footer>
   </main>
 
