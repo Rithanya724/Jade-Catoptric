@@ -27,6 +27,8 @@
       fpsReadoutEl: document.getElementById('fps-readout'),
       gameplayHud: {
         levelEl: document.getElementById('level-readout'),
+        subtitleEl: document.getElementById('level-subtitle'),
+        captionEl: document.getElementById('level-caption'),
         playerStatusEl: document.getElementById('player-status'),
         objectiveEl: document.getElementById('objective-copy'),
         receiverCountEl: document.getElementById('receiver-count'),
@@ -47,6 +49,16 @@
             meter: document.getElementById('reflector-2-stability'),
             fill: document.getElementById('reflector-2-stability-fill'),
             value: document.getElementById('reflector-2-stability-value')
+          },
+          {
+            meter: document.getElementById('reflector-3-stability'),
+            fill: document.getElementById('reflector-3-stability-fill'),
+            value: document.getElementById('reflector-3-stability-value')
+          },
+          {
+            meter: document.getElementById('reflector-4-stability'),
+            fill: document.getElementById('reflector-4-stability-fill'),
+            value: document.getElementById('reflector-4-stability-value')
           }
         ]
       }

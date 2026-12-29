@@ -1,6 +1,6 @@
 # Jade Catoptric
 
-Phases 4–12 of **Jade Catoptric**: an introductory, timed two-node solar trial and a planned advanced imperial terrace. Level II's layout adds narrow jade-inlaid paths, seven carved stone structures, four relay-node positions, and four receiver locations while preserving Level I's palette and garden architecture. Level I has no shadow hazard or cracking-counterweight mechanic.
+Phases 4–13 of **Jade Catoptric**: an introductory, timed two-node solar trial and a playable advanced imperial terrace. Level II adds narrow jade-inlaid paths, carved stone structures, four connected relay nodes, and four receivers while preserving Level I's palette and garden architecture.
 
 ## Project Structure
 
@@ -20,6 +20,7 @@ jade catoptric/
     │   ├── architectureLayer.js  # Pavilions, moon-gate veranda, stone platforms, jade monuments & terrace
     │   ├── floraLayer.js         # Blossoming plum, scholar pine, Taihu rock, bamboo, reeds & pond lotuses
     │   ├── terraceBackdrop.js    # Offscreen DPR-cached compositor for all static environment layers
+    │   ├── levelTwoEnvironment.js # Narrow paths, stone structures & gate motif
     │   ├── gardenAmbience.js     # Animated sunbeams, pond sparkles, ripples, lantern halos, petals & motes
     │   └── catoptricSystem.js    # Ray reflections, solar receivers, energy, stability & activation tones
     ├── game.js                   # Game coordinator, mission timer, controls & HUD
@@ -34,4 +35,4 @@ Open `index.html` directly in a browser, or serve the folder over HTTP:
 python -m http.server 8000
 ```
 
-Follow the four-step tutorial: move with **W/A/S/D** or click/tap the terrace to reach the glowing marker, align Node I with Node II, then aim Node II at the highlighted heart receiver and open the shutter to activate it. Gold arrows show sunlight direction. Drag a reflector or select it with **1/2** and use the **arrow keys** to tilt. Close the sunlight shutter with **Space** or its HUD button to restore energy and stability. Activate all three receivers before time runs out. A golden victory animation marks completion; **Continue to Level 2** opens the Level II unlock preview (playable Level II is not included yet). **P** pauses; **R** or **Restart** resets the trial.
+Follow the four-step Level I tutorial: move with **W/A/S/D** or click/tap the terrace to reach the glowing marker, align Node I with Node II, then aim Node II at the highlighted heart receiver and open the shutter to activate it. Gold arrows show sunlight direction. Drag a reflector or select it with **1–4** and use the **arrow keys** to tilt. Close the sunlight shutter with **Space** or its HUD button to restore energy and stability. Activate all receivers before time runs out. Complete Level I to continue to the four-node Level II terrace. **P** pauses; **R** or **Restart** resets the current level.

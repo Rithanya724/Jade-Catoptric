@@ -69,6 +69,16 @@
         TITLE: 'Level II · Shattered Meridian',
         TERRACE: Object.freeze({ x: 292, y: 222, width: 696, height: 406 }),
         PLAYER_SPAWN: Object.freeze({ x: 330, y: 580 }),
+        STARTING_TILTS: Object.freeze([0.08, -0.08, 0.08, -0.08]),
+        GAMEPLAY: Object.freeze({
+          TIMER_SECONDS: 240,
+          ENERGY_CAPACITY: 100,
+          ENERGY_DRAIN_PER_SECOND: 18,
+          ENERGY_WASTE_PER_SECOND: 24,
+          ENERGY_RECOVERY_PER_SECOND: 10,
+          STABILITY_RECOVERY_PER_SECOND: 8,
+          RECEIVER_CHARGE_SECONDS: 1.8
+        }),
         REFLECTORS: Object.freeze([
           Object.freeze({ id: 'relay-1', label: 'Relay I', x: 405, y: 315 }),
           Object.freeze({ id: 'relay-2', label: 'Relay II', x: 600, y: 285 }),

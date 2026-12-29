@@ -11,36 +11,10 @@
       this.config = config;
       this.canvas = canvas;
       this.viewport = viewport;
-      const first = { x: 510, y: 354 };
-      const second = { x: 770, y: 354 };
-      const incomingAngle = Math.atan2(
-        first.y - config.SUN.Y,
-        first.x - config.SUN.X
-      );
-      const receiver = config.GAMEPLAY.RECEIVERS[0];
-      const outgoingAngle = Math.atan2(receiver.y - second.y, receiver.x - second.x);
-
-      this.reflectors = [
-        {
-          ...first,
-          baseAngle: incomingAngle * 0.5,
-          initialTilt: config.GAMEPLAY.STARTING_TILTS[0],
-          tilt: config.GAMEPLAY.STARTING_TILTS[0],
-          stability: 100
-        },
-        {
-          ...second,
-          baseAngle: outgoingAngle * 0.5,
-          initialTilt: config.GAMEPLAY.STARTING_TILTS[1],
-          tilt: config.GAMEPLAY.STARTING_TILTS[1],
-          stability: 100
-        }
-      ];
-      this.receivers = config.GAMEPLAY.RECEIVERS.map(receiverConfig => ({
-        ...receiverConfig,
-        charge: 0,
-        activated: false
-      }));
+      this.levelId = 1;
+      this.levelConfig = null;
+      this.reflectors = [];
+      this.receivers = [];
       this.selectedIndex = 0;
       this.player = {
         x: config.PLAYER.SPAWN_X,
@@ -63,10 +37,10 @@
       this.lastTrace = null;
       this.audioContext = null;
       this._drag = null;
-
       this._boundPointerDown = this._handlePointerDown.bind(this);
       this._boundPointerMove = this._handlePointerMove.bind(this);
       this._boundPointerUp = this._handlePointerUp.bind(this);
+      this.setLevel(1);
 
       this.canvas.addEventListener('pointerdown', this._boundPointerDown);
       this.canvas.addEventListener('pointermove', this._boundPointerMove);
@@ -96,8 +70,14 @@
           i === tutorialReceiverIndex
         );
       }
-      this._drawReflector(ctx, this.reflectors[0], 0, this.tutorialStep === 1);
-      this._drawReflector(ctx, this.reflectors[1], 1, this.tutorialStep === 2);
+      for (let i = 0; i < this.reflectors.length; i++) {
+        this._drawReflector(
+          ctx,
+          this.reflectors[i],
+          i,
+          this.tutorialStep === 1 && i === 0 || this.tutorialStep === 2 && i === 1
+        );
+      }
       if (this.tutorialStep === 0) {
         this._drawTutorialMarker(ctx);
       }
@@ -123,12 +103,9 @@
         this.toggleShutter();
         return true;
       }
-      if (event.code === 'Digit1' || event.code === 'Numpad1') {
-        this.selectedIndex = 0;
-        return true;
-      }
-      if (event.code === 'Digit2' || event.code === 'Numpad2') {
-        this.selectedIndex = 1;
+      const digit = Number(event.code.replace(/^(?:Digit|Numpad)/, ''));
+      if (/^(?:Digit|Numpad)[1-9]$/.test(event.code) && digit <= this.reflectors.length) {
+        this.selectedIndex = digit - 1;
         return true;
       }
       if (event.code === 'ArrowLeft' || event.code === 'ArrowDown') {
@@ -153,6 +130,60 @@
 
     get activatedCount() {
       return this.receivers.filter(receiver => receiver.activated).length;
+    }
+
+    setLevel(levelId) {
+      if (levelId !== 1 && levelId !== 2) {
+        throw new RangeError(`Unsupported level: ${levelId}`);
+      }
+
+      this.levelId = levelId;
+      this.levelConfig = levelId === 2
+        ? this.config.LEVELS.LEVEL_2
+        : {
+            TITLE: 'Level I · Two-Node Trial',
+            PLAYER_SPAWN: { x: this.config.PLAYER.SPAWN_X, y: this.config.PLAYER.SPAWN_Y },
+            STARTING_TILTS: this.config.GAMEPLAY.STARTING_TILTS,
+            GAMEPLAY: this.config.GAMEPLAY,
+            REFLECTORS: [
+              { id: 'relay-1', label: 'Node I', x: 510, y: 354 },
+              { id: 'relay-2', label: 'Node II', x: 770, y: 354 }
+            ],
+            RECEIVERS: this.config.GAMEPLAY.RECEIVERS
+          };
+
+      this.reflectors = this.levelConfig.REFLECTORS.map((position, index, positions) => {
+        const previous = index === 0
+          ? { x: this.config.SUN.X, y: this.config.SUN.Y }
+          : positions[index - 1];
+        const next = index === positions.length - 1
+          ? this.levelConfig.RECEIVERS[0]
+          : positions[index + 1];
+        const incomingAngle = Math.atan2(position.y - previous.y, position.x - previous.x);
+        const outgoingAngle = Math.atan2(next.y - position.y, next.x - position.x);
+        const initialTilt = this.levelConfig.STARTING_TILTS[index] || 0;
+        const baseAngle = levelId === 1
+          ? index === 0
+            ? incomingAngle * 0.5
+            : outgoingAngle * 0.5
+          : (incomingAngle + outgoingAngle) * 0.5;
+        return {
+          ...position,
+          baseAngle,
+          initialTilt,
+          tilt: initialTilt,
+          stability: 100
+        };
+      });
+      this.receivers = this.levelConfig.RECEIVERS.map(receiverConfig => ({
+        ...receiverConfig,
+        charge: 0,
+        activated: false
+      }));
+      this.player.x = this.levelConfig.PLAYER_SPAWN.x;
+      this.player.y = this.levelConfig.PLAYER_SPAWN.y;
+      this.tutorialStep = levelId === 1 ? 0 : 4;
+      this.reset();
     }
 
     toggleShutter() {
@@ -180,7 +211,7 @@
         return;
       }
 
-      const gameplay = this.config.GAMEPLAY;
+      const gameplay = this.levelConfig.GAMEPLAY;
       if (!this.shutterOpen) {
         this.energy = Math.min(
           gameplay.ENERGY_CAPACITY,
@@ -250,14 +281,14 @@
       this._drag = null;
       this._movementKeys.clear();
       this._moveDestination = null;
-      this.player.x = this.config.PLAYER.SPAWN_X;
-      this.player.y = this.config.PLAYER.SPAWN_Y;
+      this.player.x = this.levelConfig.PLAYER_SPAWN.x;
+      this.player.y = this.levelConfig.PLAYER_SPAWN.y;
       this.player.velocityX = 0;
       this.player.velocityY = 0;
-      this.energy = this.config.GAMEPLAY.ENERGY_CAPACITY;
+      this.energy = this.levelConfig.GAMEPLAY.ENERGY_CAPACITY;
       this.shutterOpen = false;
       this.finished = false;
-      this.tutorialStep = 0;
+      this.tutorialStep = this.levelId === 1 ? 0 : 4;
       this._pendingNodeTwoSelection = false;
       this.visualTime = 0;
       this.lastTrace = null;
@@ -317,7 +348,11 @@
         : this.config.PLAYER.DECEL;
       const blend = 1 - Math.exp(-response * dt);
       const { RADIUS } = this.config.PLAYER;
-      const { X, Y, WIDTH, HEIGHT } = this.config.TERRACE;
+      const bounds = this.levelConfig.TERRACE;
+      const X = bounds ? bounds.x : this.config.TERRACE.X;
+      const Y = bounds ? bounds.y : this.config.TERRACE.Y;
+      const WIDTH = bounds ? bounds.width : this.config.TERRACE.WIDTH;
+      const HEIGHT = bounds ? bounds.height : this.config.TERRACE.HEIGHT;
 
       player.velocityX += (targetX - player.velocityX) * blend;
       player.velocityY += (targetY - player.velocityY) * blend;
@@ -331,6 +366,7 @@
       );
 
       if (
+        this.levelId === 1 &&
         this.tutorialStep === 0 &&
         Math.hypot(player.x - this.tutorialMarker.x, player.y - this.tutorialMarker.y) <= 18
       ) {
@@ -358,7 +394,11 @@
 
       if (nearestIndex < 0) {
         event.preventDefault();
-        const { X, Y, WIDTH, HEIGHT } = this.config.TERRACE;
+        const bounds = this.levelConfig.TERRACE;
+        const X = bounds ? bounds.x : this.config.TERRACE.X;
+        const Y = bounds ? bounds.y : this.config.TERRACE.Y;
+        const WIDTH = bounds ? bounds.width : this.config.TERRACE.WIDTH;
+        const HEIGHT = bounds ? bounds.height : this.config.TERRACE.HEIGHT;
         const { RADIUS } = this.config.PLAYER;
         this._moveDestination = {
           x: Math.max(X + RADIUS, Math.min(X + WIDTH - RADIUS, point.x)),
@@ -418,6 +458,7 @@
 
     _advanceTutorial(trace) {
       if (
+        this.levelId === 1 &&
         this.tutorialStep === 1 &&
         trace.reflectorHits[1] &&
         trace.relayOffset <= 12
@@ -433,59 +474,58 @@
         this._pendingNodeTwoSelection = false;
         this.selectedIndex = 1;
       }
-      if (this.tutorialStep === 2 && this.receivers[0].activated) {
+      if (this.levelId === 1 && this.tutorialStep === 2 && this.receivers[0].activated) {
         this.tutorialStep = 3;
       }
     }
 
     _traceBeams() {
-      const [first, second] = this.reflectors;
-      const sun = this.config.SUN;
-      const incomingAngle = Math.atan2(first.y - sun.Y, first.x - sun.X);
-      const incoming = { x: Math.cos(incomingAngle), y: Math.sin(incomingAngle) };
-      const firstHit = this._rayParabolaHit({ x: sun.X, y: sun.Y }, incoming, first);
+      const sun = { x: this.config.SUN.X, y: this.config.SUN.Y };
+      const first = this.reflectors[0];
+      const incomingAngle = Math.atan2(first.y - sun.y, first.x - sun.x);
+      let direction = { x: Math.cos(incomingAngle), y: Math.sin(incomingAngle) };
+      let origin = sun;
       const trace = {
         segments: [{
-          from: { x: sun.X, y: sun.Y },
-          to: firstHit || first,
+          from: origin,
+          to: first,
           preview: true
         }],
-        reflectorHits: [false, false],
+        reflectorHits: this.reflectors.map(() => false),
         relayOffset: null,
         receiverHit: null,
         bouncePoints: []
       };
 
-      if (!firstHit) {
-        return trace;
+      for (let i = 0; i < this.reflectors.length; i++) {
+        const reflector = this.reflectors[i];
+        const hit = this._rayParabolaHit(origin, direction, reflector);
+        if (!hit) {
+          trace.segments[trace.segments.length - 1].to =
+            this._rayWorldBoundary(origin, direction);
+          return trace;
+        }
+
+        trace.reflectorHits[i] = true;
+        trace.bouncePoints.push(hit);
+        if (i === 1) {
+          trace.relayOffset = Math.hypot(hit.x - reflector.x, hit.y - reflector.y);
+        }
+        trace.segments[trace.segments.length - 1].to = hit;
+        direction = this._reflect(direction, hit.tangentAngle);
+        origin = hit;
+        if (i + 1 < this.reflectors.length) {
+          trace.segments.push({ from: origin, to: this.reflectors[i + 1] });
+        }
       }
 
-      trace.reflectorHits[0] = true;
-      trace.bouncePoints.push(firstHit);
-      const firstDirection = this._reflect(incoming, firstHit.tangentAngle);
-      const secondHit = this._rayParabolaHit(firstHit, firstDirection, second);
-
-      if (!secondHit) {
-        trace.segments.push({
-          from: first,
-          to: this._rayWorldBoundary(first, firstDirection)
-        });
-        return trace;
-      }
-
-      trace.reflectorHits[1] = true;
-      trace.relayOffset = Math.hypot(secondHit.x - second.x, secondHit.y - second.y);
-      trace.bouncePoints.push(secondHit);
-      trace.segments.push({ from: firstHit, to: secondHit });
-
-      const outgoing = this._reflect(firstDirection, secondHit.tangentAngle);
-      const boundary = this._rayWorldBoundary(secondHit, outgoing);
-      trace.receiverHit = this._findReceiverHit(secondHit, outgoing, boundary.distance);
+      const boundary = this._rayWorldBoundary(origin, direction);
+      trace.receiverHit = this._findReceiverHit(origin, direction, boundary.distance);
       const endpoint = trace.receiverHit
         ? trace.receiverHit.impact
         : { x: boundary.x, y: boundary.y };
 
-      trace.segments.push({ from: secondHit, to: endpoint });
+      trace.segments.push({ from: origin, to: endpoint });
       if (trace.receiverHit) {
         trace.bouncePoints.push(trace.receiverHit.impact);
       }
@@ -896,7 +936,7 @@
       ctx.font = '600 11px "Segoe UI", sans-serif';
       ctx.fillStyle = selected ? THEME.GOLD_LIGHT : 'rgba(239, 234, 221, 0.82)';
       const sign = degrees > 0 ? '+' : '';
-      const node = index === 0 ? 'NODE I' : 'NODE II';
+      const node = reflector.label || `NODE ${index + 1}`;
       ctx.fillText(`${node} · ${sign}${degrees}°`, reflector.x, reflector.y + 32);
       ctx.restore();
     }

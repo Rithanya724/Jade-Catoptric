@@ -29,6 +29,7 @@
     constructor(elements, config = JadeCatoptric.CONFIG) {
       this.elements = elements;
       this.config = config;
+      this.currentLevel = 1;
       this.state = 'ready';
       this.timeRemaining = config.GAMEPLAY.TIMER_SECONDS;
       this._hudRefreshTimer = 0;
@@ -50,6 +51,7 @@
         elements.canvasEl,
         this.viewport
       );
+      this.levelTwoEnvironment = new JadeCatoptric.LevelTwoEnvironment(config);
 
       this.loop = new JadeCatoptric.GameLoop({
         fixedStep: config.LOOP.FIXED_STEP,
@@ -118,9 +120,9 @@
     }
 
     restart() {
-      this.catoptric.reset();
+      this.catoptric.setLevel(this.currentLevel);
       this.state = 'ready';
-      this.timeRemaining = this.config.GAMEPLAY.TIMER_SECONDS;
+      this.timeRemaining = this.catoptric.levelConfig.GAMEPLAY.TIMER_SECONDS;
       this._hudRefreshTimer = 0;
       this._hideVictory();
       if (this.loop.isPaused) {
@@ -149,13 +151,14 @@
 
       if (this.state === 'playing') {
         this.timeRemaining = Math.max(0, this.timeRemaining - fixedDt);
-        if (this.catoptric.activatedCount === this.catoptric.receivers.length) {
-          const trace = this.catoptric.lastTrace;
-          if (trace && trace.reflectorHits[0] && trace.reflectorHits[1]) {
-            this.state = 'complete';
-            this.catoptric.finish();
-            this._showVictory();
-          }
+        if (
+          this.catoptric.activatedCount === this.catoptric.receivers.length &&
+          this.catoptric.lastTrace &&
+          this.catoptric.lastTrace.reflectorHits.every(Boolean)
+        ) {
+          this.state = 'complete';
+          this.catoptric.finish();
+          this._showVictory();
         } else if (this.timeRemaining <= 0) {
           this.state = 'failed';
           this.catoptric.finish();
@@ -177,6 +180,9 @@
 
       // Render animated garden ambience inside logical 1280x720 world coordinates
       this.viewport.applyWorldTransform(ctx);
+      if (this.currentLevel === 2) {
+        this.levelTwoEnvironment.render(ctx);
+      }
       this.ambience.render(ctx, alpha);
       this.catoptric.render(ctx);
     }
@@ -224,7 +230,15 @@
       const partialProgress = activeReceiver ? activeReceiver.charge : 0;
       const totalProgress = ((activatedCount + partialProgress) / receiverCount) * 100;
 
-      setText(hud.levelEl, 'Level I · Two-Node Trial');
+      setText(hud.levelEl, this.catoptric.levelConfig.TITLE);
+      setText(
+        hud.subtitleEl,
+        this.currentLevel === 1 ? 'Level I · Two-Node Tutorial' : 'Level II · Shattered Meridian'
+      );
+      setText(
+        hud.captionEl,
+        this.currentLevel === 1 ? 'Level I · Jade Catoptric' : 'Level II · Shattered Meridian'
+      );
       setText(hud.playerStatusEl, this._getPlayerStatus());
       setText(hud.objectiveEl, this._getObjectiveCopy());
       setText(hud.receiverCountEl, `${activatedCount} / ${receiverCount}`);
@@ -244,7 +258,15 @@
       this._setMeter(hud.objectiveMeterEl, hud.objectiveFillEl, totalProgress, 100);
 
       for (let i = 0; i < hud.stabilityMeters.length; i++) {
-        const stability = this.catoptric.reflectors[i].stability;
+        const row = hud.stabilityMeters[i].meter && hud.stabilityMeters[i].meter.parentElement;
+        const reflector = this.catoptric.reflectors[i];
+        if (row) {
+          row.hidden = !reflector;
+        }
+        if (!reflector) {
+          continue;
+        }
+        const stability = reflector.stability;
         this._setMeter(hud.stabilityMeters[i].meter, hud.stabilityMeters[i].fill, stability, 100);
         setText(hud.stabilityMeters[i].value, `${Math.round(stability)}%`);
       }
@@ -270,6 +292,27 @@
       overlay.hidden = false;
       overlay.setAttribute('aria-hidden', 'false');
       global.requestAnimationFrame(() => overlay.classList.add('is-visible'));
+      if (this.elements.victoryEyebrowEl) {
+        this.elements.victoryEyebrowEl.textContent =
+          this.currentLevel === 1 ? 'LEVEL I · RESTORED' : 'LEVEL II · RESTORED';
+      }
+      if (this.elements.victoryTitleEl) {
+        this.elements.victoryTitleEl.textContent =
+          this.currentLevel === 1 ? 'The Jade Tablet Shines' : 'The Meridian Rebalanced';
+      }
+      if (this.elements.victoryMessageEl) {
+        this.elements.victoryMessageEl.textContent = this.currentLevel === 1
+          ? 'All three receivers are active. Sunlight has returned to the terrace.'
+          : 'All four receivers are active. The shattered meridian is whole again.';
+      }
+      if (this.elements.continueLevelBtn) {
+        this.elements.continueLevelBtn.textContent =
+          this.currentLevel === 1 ? 'Continue to Level 2' : 'Continue';
+        this.elements.continueLevelBtn.hidden = false;
+      }
+      if (this.elements.replayLevelBtn) {
+        this.elements.replayLevelBtn.hidden = true;
+      }
       if (this.elements.continueLevelBtn) {
         this.elements.continueLevelBtn.focus();
       }
@@ -308,19 +351,25 @@
         return;
       }
 
-      const { victoryOverlayEl, victoryEyebrowEl, victoryTitleEl, victoryMessageEl } = this.elements;
-      if (victoryOverlayEl) {
-        victoryOverlayEl.classList.add('is-level-preview');
+      if (this.currentLevel === 1) {
+        this.currentLevel = 2;
+        this.catoptric.setLevel(2);
+        this.state = 'ready';
+        this.timeRemaining = this.catoptric.levelConfig.GAMEPLAY.TIMER_SECONDS;
+        this._hideVictory();
+        this._syncHud();
+        return;
       }
-      if (victoryEyebrowEl) {
-        victoryEyebrowEl.textContent = 'LEVEL II · UNLOCKED';
+
+      if (this.elements.victoryEyebrowEl) {
+        this.elements.victoryEyebrowEl.textContent = 'BOTH TRIALS · RESTORED';
       }
-      if (victoryTitleEl) {
-        victoryTitleEl.textContent = 'Beyond the Jade Gate';
+      if (this.elements.victoryTitleEl) {
+        this.elements.victoryTitleEl.textContent = 'The Meridian Rebalanced';
       }
-      if (victoryMessageEl) {
-        victoryMessageEl.textContent =
-          'The next playable challenge is not included yet. Your Level I victory stands; return when Level II is ready.';
+      if (this.elements.victoryMessageEl) {
+        this.elements.victoryMessageEl.textContent =
+          'Both terrace gardens shine again. You have mastered the jade catoptric.';
       }
       if (this.elements.continueLevelBtn) {
         this.elements.continueLevelBtn.hidden = true;
@@ -342,15 +391,30 @@
         return 'Paused';
       }
       const trace = this.catoptric.lastTrace;
-      if (this.catoptric.tutorialStep === 0) {
+      if (this.currentLevel === 2) {
+        if (!this.catoptric.shutterOpen) {
+          return 'Align four relays · preview is energy-free';
+        }
+        if (trace && trace.receiverHit) {
+          const receiver = this.catoptric.receivers[trace.receiverHit.index];
+          return receiver.activated
+            ? `${receiver.label} active · aim for another`
+            : `Focus the ${receiver.label}`;
+        }
+        const nextRelay = trace ? trace.reflectorHits.indexOf(false) : 0;
+        return nextRelay >= 0
+          ? `Align Relay ${nextRelay + 1} · select ${nextRelay + 1}`
+          : 'Aim for a solar receiver';
+      }
+      if (this.currentLevel === 1 && this.catoptric.tutorialStep === 0) {
         return 'Step 1 of 4 · move to the marker';
       }
-      if (this.catoptric.tutorialStep === 1) {
+      if (this.currentLevel === 1 && this.catoptric.tutorialStep === 1) {
         return trace && trace.reflectorHits[1]
           ? 'Step 2 of 4 · center the relay'
           : 'Step 2 of 4 · tilt Node I';
       }
-      if (this.catoptric.tutorialStep === 2) {
+      if (this.currentLevel === 1 && this.catoptric.tutorialStep === 2) {
         return trace && trace.receiverHit && trace.receiverHit.index === 0
           ? 'Step 3 of 4 · focus the heart'
           : 'Step 3 of 4 · aim Node II';
@@ -380,16 +444,20 @@
       if (this.state === 'failed') {
         return 'Time expired. Restart the trial and try a new route.';
       }
-      if (this.catoptric.tutorialStep === 0) {
+      if (this.currentLevel === 1 && this.catoptric.tutorialStep === 0) {
         return 'STEP 1 OF 4 · Move with W A S D or click the glowing marker. The terrace edges limit your path.';
       }
-      if (this.catoptric.tutorialStep === 1) {
+      if (this.currentLevel === 1 && this.catoptric.tutorialStep === 1) {
         return 'STEP 2 OF 4 · Sunlight travels from the sun to Node I, then Node II. Select Node I with 1 and use the arrows, or drag Node I itself.';
       }
-      if (this.catoptric.tutorialStep === 2) {
+      if (this.currentLevel === 1 && this.catoptric.tutorialStep === 2) {
         return 'STEP 3 OF 4 · Follow the gold arrows. Select Node II with 2 or drag it; aim at the glowing heart, then open the shutter with Space to charge it.';
       }
-      if (this.catoptric.tutorialStep === 3 && this.catoptric.activatedCount === 1) {
+      if (
+        this.currentLevel === 1 &&
+        this.catoptric.tutorialStep === 3 &&
+        this.catoptric.activatedCount === 1
+      ) {
         return 'STEP 4 OF 4 · Heart receiver active! Close the shutter to save energy, then aim for the West and East receivers.';
       }
 
@@ -398,8 +466,10 @@
         .map(receiver => receiver.label.replace(' receiver', ''));
       const targetLabel = remaining.length === 1
         ? `${remaining[0]} receiver`
-        : `${remaining.join(' and ')} receivers`;
-      return `Two-node relay established · focus the ${targetLabel}.`;
+        : `${remaining.slice(0, -1).join(', ')} and ${remaining[remaining.length - 1]} receivers`;
+      return this.currentLevel === 2
+        ? `Four-node relay · focus the ${targetLabel}.`
+        : `Two-node relay established · focus the ${targetLabel}.`;
     }
 
     _setMeter(meter, fill, value, max) {
