@@ -29,14 +29,20 @@ jade catoptric/
 
 ## Running Locally
 
-Open `index.html` directly in a browser, or serve the folder over HTTP. Sound and ambient music begin after the first player interaction and can be muted from the HUD:
+From the project folder, start the included localhost server:
 
 ```bash
-python -m http.server 8000
+node server.js
 ```
+
+Then open [http://localhost:8000](http://localhost:8000). The server uses Node.js 18 or newer and has no package dependencies. You can also use `npm start` where npm script execution is enabled. To use another port, run `set PORT=3000 && node server.js` on Windows Command Prompt or `$env:PORT=3000; node server.js` on PowerShell.
+
+Sound and ambient music begin after the first player interaction and can be muted from the HUD.
 
 Choose **Begin Level I** from the main menu. Follow the four-step tutorial: move with **W/A/S/D** or click/tap the terrace to reach the glowing marker, align Node I with Node II, then aim Node II at the highlighted heart receiver and open the shutter to activate it. Gold arrows show sunlight direction. Drag a reflector or select it with **1–4** and use the **arrow keys** to tilt. Close the sunlight shutter with **Space** or its HUD button to restore energy and stability. Activate all receivers before time runs out. Complete Level I to continue to the four-node Level II terrace. **P** pauses; **R** or **Restart** resets the current level. Pause and game-over screens also offer restart and return-to-menu actions.
 
 Press **P** or **Escape** to pause or resume from the active trial.
 
 Both levels were browser-tested through receiver activation and their completion dialogs, including Level II's four-reflector route, delayed shadow, counterweight collapse, energy recovery, and current-level restart. JavaScript files can be syntax-checked with `node --check`.
+
+Difficulty tuning uses larger receivers, faster charging, a more forgiving aim threshold, longer timers, slower energy drain, and quicker stability recovery.
