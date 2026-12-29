@@ -341,6 +341,12 @@
         hud.energyMeterEl.classList.toggle('is-low', this.catoptric.energy < 25);
       }
       this._setMeter(hud.objectiveMeterEl, hud.objectiveFillEl, totalProgress, 100);
+      if (hud.objectiveMeterEl) {
+        hud.objectiveMeterEl.setAttribute(
+          'aria-valuetext',
+          `${activatedCount} of ${receiverCount} receivers activated`
+        );
+      }
 
       for (let i = 0; i < hud.stabilityMeters.length; i++) {
         const row = hud.stabilityMeters[i].meter && hud.stabilityMeters[i].meter.parentElement;
