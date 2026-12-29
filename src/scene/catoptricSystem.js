@@ -389,7 +389,10 @@
       if (!horizontal && !vertical && this._moveDestination) {
         horizontal = this._moveDestination.x - player.x;
         vertical = this._moveDestination.y - player.y;
-        if (Math.hypot(horizontal, vertical) <= speed * dt) {
+        if (
+          Math.hypot(horizontal, vertical) <= speed * dt &&
+          !this._collidesAt(this._moveDestination.x, this._moveDestination.y)
+        ) {
           player.x = this._moveDestination.x;
           player.y = this._moveDestination.y;
           player.velocityX = 0;
@@ -415,14 +418,25 @@
 
       player.velocityX += (targetX - player.velocityX) * blend;
       player.velocityY += (targetY - player.velocityY) * blend;
-      player.x = Math.max(
+      const nextX = Math.max(
         X + RADIUS,
         Math.min(X + WIDTH - RADIUS, player.x + player.velocityX * dt)
       );
-      player.y = Math.max(
+      if (this._collidesAt(nextX, player.y)) {
+        player.velocityX = 0;
+      } else {
+        player.x = nextX;
+      }
+
+      const nextY = Math.max(
         Y + RADIUS,
         Math.min(Y + HEIGHT - RADIUS, player.y + player.velocityY * dt)
       );
+      if (this._collidesAt(player.x, nextY)) {
+        player.velocityY = 0;
+      } else {
+        player.y = nextY;
+      }
       if (
         this.levelId === 2 &&
         Math.hypot(
@@ -440,6 +454,49 @@
       ) {
         this.tutorialStep = 1;
       }
+    }
+
+    _collidesAt(x, y) {
+      const { RADIUS } = this.config.PLAYER;
+      const bounds = this.levelConfig.TERRACE;
+      const left = bounds ? bounds.x : this.config.TERRACE.X;
+      const top = bounds ? bounds.y : this.config.TERRACE.Y;
+      const width = bounds ? bounds.width : this.config.TERRACE.WIDTH;
+      const height = bounds ? bounds.height : this.config.TERRACE.HEIGHT;
+      if (
+        x < left + RADIUS ||
+        x > left + width - RADIUS ||
+        y < top + RADIUS ||
+        y > top + height - RADIUS
+      ) {
+        return true;
+      }
+
+      const rectangles = this.levelId === 2
+        ? this.levelConfig.STONE_STRUCTURES.concat(
+            this.counterweights.filter(weight => !weight.broken)
+          )
+        : [];
+      for (const obstacle of rectangles) {
+        const nearestX = Math.max(obstacle.x, Math.min(x, obstacle.x + obstacle.width));
+        const nearestY = Math.max(obstacle.y, Math.min(y, obstacle.y + obstacle.height));
+        if (Math.hypot(x - nearestX, y - nearestY) < RADIUS) {
+          return true;
+        }
+      }
+
+      const reflectorRadius = RADIUS + 25;
+      for (const reflector of this.reflectors) {
+        if (Math.hypot(x - reflector.x, y - reflector.y) < reflectorRadius) {
+          return true;
+        }
+      }
+      for (const receiver of this.receivers) {
+        if (Math.hypot(x - receiver.x, y - receiver.y) < RADIUS + receiver.radius) {
+          return true;
+        }
+      }
+      return false;
     }
 
     _handlePointerDown(event) {

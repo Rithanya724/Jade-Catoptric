@@ -96,8 +96,8 @@
           Object.freeze({ id: 'relay-4', label: 'Relay IV', x: 860, y: 520 })
         ]),
         RECEIVERS: Object.freeze([
-          Object.freeze({ id: 'west', label: 'West receiver', x: 365, y: 440, radius: 16 }),
-          Object.freeze({ id: 'heart', label: 'Heart receiver', x: 615, y: 565, radius: 16 }),
+          Object.freeze({ id: 'west', label: 'West receiver', x: 395, y: 460, radius: 16 }),
+          Object.freeze({ id: 'heart', label: 'Heart receiver', x: 588, y: 575, radius: 16 }),
           Object.freeze({ id: 'east', label: 'East receiver', x: 930, y: 450, radius: 16 }),
           Object.freeze({ id: 'gate', label: 'Gate receiver', x: 485, y: 575, radius: 16 })
         ]),
