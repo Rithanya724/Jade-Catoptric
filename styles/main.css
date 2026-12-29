@@ -405,6 +405,184 @@ body {
   text-align: center;
 }
 
+.victory-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(245, 204, 119, 0.2), transparent 48%),
+    rgba(7, 16, 13, 0.76);
+  opacity: 0;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: opacity 500ms ease;
+}
+
+.victory-overlay[hidden] {
+  display: none;
+}
+
+.victory-overlay::before {
+  position: absolute;
+  inset: -60%;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 224, 155, 0.08) 0deg 3deg,
+    transparent 3deg 16deg
+  );
+  content: "";
+  opacity: 0.6;
+  animation: victory-rays 48s linear infinite;
+}
+
+.victory-overlay.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.victory-card {
+  position: relative;
+  z-index: 1;
+  width: min(440px, 100%);
+  padding: 30px 34px 32px;
+  border: 1px solid var(--border-gold-strong);
+  border-radius: 18px;
+  background:
+    linear-gradient(145deg, rgba(49, 73, 57, 0.96), rgba(13, 28, 23, 0.97) 66%),
+    var(--bg-deep);
+  box-shadow:
+    0 22px 80px rgba(0, 0, 0, 0.64),
+    0 0 48px rgba(255, 205, 112, 0.15),
+    inset 0 1px 0 rgba(255, 240, 200, 0.2);
+  text-align: center;
+  transform: translateY(18px) scale(0.94);
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.is-visible .victory-card {
+  transform: translateY(0) scale(1);
+}
+
+.victory-sigil {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 15px;
+  animation: victory-sigil 5s ease-in-out infinite;
+}
+
+.victory-sigil span {
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(255, 225, 160, 0.76);
+  border-radius: 50%;
+  box-shadow: 0 0 16px rgba(255, 209, 120, 0.24);
+}
+
+.victory-sigil span:nth-child(2) {
+  inset: 15px 4px;
+  transform: rotate(45deg);
+}
+
+.victory-sigil span:nth-child(3) {
+  inset: 4px 15px;
+  transform: rotate(45deg);
+}
+
+.victory-eyebrow {
+  margin: 0 0 9px;
+  color: var(--gold-highlight);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.victory-card h2 {
+  margin: 0;
+  color: #fff1c8;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 5vw, 2rem);
+  font-weight: 500;
+  line-height: 1.12;
+  text-shadow: 0 0 24px rgba(255, 210, 124, 0.38);
+}
+
+.victory-message {
+  margin: 13px auto 22px;
+  max-width: 340px;
+  color: var(--jade-soft);
+  font-size: 0.91rem;
+  line-height: 1.55;
+}
+
+.victory-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.victory-button {
+  min-height: 42px;
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 232, 183, 0.72);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #d9b66b, #8d7544);
+  box-shadow: 0 5px 22px rgba(240, 190, 94, 0.24);
+  color: #18251c;
+  font: 700 0.82rem var(--font-ui);
+  letter-spacing: 0.035em;
+  cursor: pointer;
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.victory-button:hover {
+  filter: brightness(1.12);
+  box-shadow: 0 7px 26px rgba(240, 190, 94, 0.4);
+  transform: translateY(-1px);
+}
+
+.victory-button:focus-visible {
+  outline: 2px solid #fff1c8;
+  outline-offset: 4px;
+}
+
+.victory-button.secondary {
+  border-color: var(--border-gold);
+  background: rgba(34, 66, 57, 0.86);
+  color: var(--ivory-text);
+}
+
+.victory-button[hidden] {
+  display: none;
+}
+
+@keyframes victory-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes victory-sigil {
+  50% {
+    filter: drop-shadow(0 0 12px rgba(255, 216, 139, 0.74));
+    transform: rotate(45deg) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .victory-overlay,
+  .victory-card,
+  .victory-sigil,
+  .victory-overlay::before {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Responsive Adjustments for Compact Viewports
    -------------------------------------------------------------------------- */
@@ -464,6 +642,10 @@ body {
     max-width: 380px;
     margin: 0 auto;
     padding: 9px 11px;
+  }
+
+  .victory-card {
+    padding: 26px 22px 28px;
   }
 
   .objective-copy {

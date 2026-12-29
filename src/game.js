@@ -14,6 +14,12 @@
      *   toggleLoopBtn?: HTMLButtonElement | null,
      *   toggleBeamBtn?: HTMLButtonElement | null,
      *   restartBtn?: HTMLButtonElement | null,
+     *   victoryOverlayEl?: HTMLElement | null,
+     *   victoryEyebrowEl?: HTMLElement | null,
+     *   victoryTitleEl?: HTMLElement | null,
+     *   victoryMessageEl?: HTMLElement | null,
+     *   continueLevelBtn?: HTMLButtonElement | null,
+     *   replayLevelBtn?: HTMLButtonElement | null,
      *   loopBtnLabelEl?: HTMLElement | null,
      *   fpsReadoutEl?: HTMLElement | null,
      *   gameplayHud?: object
@@ -62,6 +68,8 @@
       this._boundTogglePause = this.togglePause.bind(this);
       this._boundToggleBeam = this.toggleBeam.bind(this);
       this._boundRestart = this.restart.bind(this);
+      this._boundContinueLevel = this.continueToLevelTwo.bind(this);
+      this._boundReplayLevel = this.restart.bind(this);
       this._boundKeyDown = this._handleKeyDown.bind(this);
       this._boundKeyUp = this._handleKeyUp.bind(this);
       this._bindControls();
@@ -114,6 +122,7 @@
       this.state = 'ready';
       this.timeRemaining = this.config.GAMEPLAY.TIMER_SECONDS;
       this._hudRefreshTimer = 0;
+      this._hideVictory();
       if (this.loop.isPaused) {
         this.resume();
       }
@@ -141,8 +150,12 @@
       if (this.state === 'playing') {
         this.timeRemaining = Math.max(0, this.timeRemaining - fixedDt);
         if (this.catoptric.activatedCount === this.catoptric.receivers.length) {
-          this.state = 'complete';
-          this.catoptric.finish();
+          const trace = this.catoptric.lastTrace;
+          if (trace && trace.reflectorHits[0] && trace.reflectorHits[1]) {
+            this.state = 'complete';
+            this.catoptric.finish();
+            this._showVictory();
+          }
         } else if (this.timeRemaining <= 0) {
           this.state = 'failed';
           this.catoptric.finish();
@@ -248,6 +261,76 @@
       }
     }
 
+    _showVictory() {
+      const overlay = this.elements.victoryOverlayEl;
+      if (!overlay) {
+        return;
+      }
+
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      global.requestAnimationFrame(() => overlay.classList.add('is-visible'));
+      if (this.elements.continueLevelBtn) {
+        this.elements.continueLevelBtn.focus();
+      }
+    }
+
+    _hideVictory() {
+      const overlay = this.elements.victoryOverlayEl;
+      if (!overlay) {
+        return;
+      }
+
+      overlay.classList.remove('is-visible');
+      overlay.classList.remove('is-level-preview');
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden', 'true');
+      if (this.elements.continueLevelBtn) {
+        this.elements.continueLevelBtn.hidden = false;
+      }
+      if (this.elements.replayLevelBtn) {
+        this.elements.replayLevelBtn.hidden = true;
+      }
+      if (this.elements.victoryEyebrowEl) {
+        this.elements.victoryEyebrowEl.textContent = 'LEVEL I · RESTORED';
+      }
+      if (this.elements.victoryTitleEl) {
+        this.elements.victoryTitleEl.textContent = 'The Jade Tablet Shines';
+      }
+      if (this.elements.victoryMessageEl) {
+        this.elements.victoryMessageEl.textContent =
+          'All three receivers are active. Sunlight has returned to the terrace.';
+      }
+    }
+
+    continueToLevelTwo() {
+      if (this.state !== 'complete') {
+        return;
+      }
+
+      const { victoryOverlayEl, victoryEyebrowEl, victoryTitleEl, victoryMessageEl } = this.elements;
+      if (victoryOverlayEl) {
+        victoryOverlayEl.classList.add('is-level-preview');
+      }
+      if (victoryEyebrowEl) {
+        victoryEyebrowEl.textContent = 'LEVEL II · UNLOCKED';
+      }
+      if (victoryTitleEl) {
+        victoryTitleEl.textContent = 'Beyond the Jade Gate';
+      }
+      if (victoryMessageEl) {
+        victoryMessageEl.textContent =
+          'The next playable challenge is not included yet. Your Level I victory stands; return when Level II is ready.';
+      }
+      if (this.elements.continueLevelBtn) {
+        this.elements.continueLevelBtn.hidden = true;
+      }
+      if (this.elements.replayLevelBtn) {
+        this.elements.replayLevelBtn.hidden = false;
+        this.elements.replayLevelBtn.focus();
+      }
+    }
+
     _getPlayerStatus() {
       if (this.state === 'complete') {
         return 'Trial complete';
@@ -346,6 +429,12 @@
       if (this.elements.restartBtn) {
         this.elements.restartBtn.addEventListener('click', this._boundRestart);
       }
+      if (this.elements.continueLevelBtn) {
+        this.elements.continueLevelBtn.addEventListener('click', this._boundContinueLevel);
+      }
+      if (this.elements.replayLevelBtn) {
+        this.elements.replayLevelBtn.addEventListener('click', this._boundReplayLevel);
+      }
       window.addEventListener('keydown', this._boundKeyDown);
       window.addEventListener('keyup', this._boundKeyUp);
     }
@@ -360,12 +449,34 @@
       if (this.elements.restartBtn) {
         this.elements.restartBtn.removeEventListener('click', this._boundRestart);
       }
+      if (this.elements.continueLevelBtn) {
+        this.elements.continueLevelBtn.removeEventListener('click', this._boundContinueLevel);
+      }
+      if (this.elements.replayLevelBtn) {
+        this.elements.replayLevelBtn.removeEventListener('click', this._boundReplayLevel);
+      }
       window.removeEventListener('keydown', this._boundKeyDown);
       window.removeEventListener('keyup', this._boundKeyUp);
     }
 
     _handleKeyDown(event) {
       if (event.repeat) {
+        return;
+      }
+      if (this.state === 'complete' && event.code === 'Tab') {
+        const actions = [this.elements.continueLevelBtn, this.elements.replayLevelBtn]
+          .filter(button => button && !button.hidden && !button.disabled);
+        if (actions.length) {
+          const currentIndex = actions.indexOf(document.activeElement);
+          const nextIndex = event.shiftKey
+            ? (currentIndex <= 0 ? actions.length - 1 : currentIndex - 1)
+            : (currentIndex < 0 || currentIndex === actions.length - 1 ? 0 : currentIndex + 1);
+          event.preventDefault();
+          actions[nextIndex].focus();
+        }
+        return;
+      }
+      if (this.state === 'complete' && event.code !== 'KeyR') {
         return;
       }
       const tag = event.target && event.target.tagName;

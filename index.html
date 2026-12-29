@@ -159,6 +159,38 @@
       <span class="caption-sep">·</span>
       <span>WASD or click move · drag or arrows tilt · 1/2 select · Space beam · P pause · R restart</span>
     </footer>
+
+    <section
+      id="victory-overlay"
+      class="victory-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="victory-title"
+      aria-describedby="victory-message"
+      aria-hidden="true"
+      hidden
+    >
+      <div class="victory-card">
+        <div class="victory-sigil" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <p id="victory-eyebrow" class="victory-eyebrow">LEVEL I · RESTORED</p>
+        <h2 id="victory-title">The Jade Tablet Shines</h2>
+        <p id="victory-message" class="victory-message">
+          All three receivers are active. Sunlight has returned to the terrace.
+        </p>
+        <div class="victory-actions">
+          <button id="btn-continue-level" class="victory-button" type="button">
+            Continue to Level 2
+          </button>
+          <button id="btn-replay-level" class="victory-button secondary" type="button" hidden>
+            Replay Level I
+          </button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <noscript>

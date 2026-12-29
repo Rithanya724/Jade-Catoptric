@@ -1,6 +1,6 @@
 # Jade Catoptric
 
-Phases 4–9 of **Jade Catoptric**: an introductory, timed two-node solar trial set in an ancient Chinese imperial terrace garden. Learn to align two parabolic reflectors, then concentrate their physically traced sunbeam onto three receivers. Manage sunlight energy and reflector stability while the HUD tracks the timer, energy, receiver progress, and player status. Level I has no shadow hazard or cracking-counterweight mechanic.
+Phases 4–11 of **Jade Catoptric**: an introductory, timed two-node solar trial set in an ancient Chinese imperial terrace garden. Learn to move, align two parabolic reflectors, and concentrate their physically traced sunbeam onto three receivers. Manage sunlight energy and reflector stability while the HUD tracks the timer, energy, receiver progress, and player status. Level I has no shadow hazard or cracking-counterweight mechanic.
 
 ## Project Structure
 
@@ -34,4 +34,4 @@ Open `index.html` directly in a browser, or serve the folder over HTTP:
 python -m http.server 8000
 ```
 
-Follow the four-step tutorial: move with **W/A/S/D** or click/tap the terrace to reach the glowing marker, align Node I with Node II, then aim Node II at the highlighted heart receiver and open the shutter to activate it. Gold arrows show sunlight direction. Drag a reflector or select it with **1/2** and use the **arrow keys** to tilt. Close the sunlight shutter with **Space** or its HUD button to restore energy and stability. Activate all three receivers before time runs out. **P** pauses; **R** or **Restart** resets the trial.
+Follow the four-step tutorial: move with **W/A/S/D** or click/tap the terrace to reach the glowing marker, align Node I with Node II, then aim Node II at the highlighted heart receiver and open the shutter to activate it. Gold arrows show sunlight direction. Drag a reflector or select it with **1/2** and use the **arrow keys** to tilt. Close the sunlight shutter with **Space** or its HUD button to restore energy and stability. Activate all three receivers before time runs out. A golden victory animation marks completion; **Continue to Level 2** opens the Level II unlock preview (playable Level II is not included yet). **P** pauses; **R** or **Restart** resets the trial.

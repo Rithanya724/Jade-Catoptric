@@ -17,6 +17,12 @@
       toggleLoopBtn: document.getElementById('btn-toggle-loop'),
       toggleBeamBtn: document.getElementById('btn-toggle-beam'),
       restartBtn: document.getElementById('btn-restart'),
+      victoryOverlayEl: document.getElementById('victory-overlay'),
+      victoryEyebrowEl: document.getElementById('victory-eyebrow'),
+      victoryTitleEl: document.getElementById('victory-title'),
+      victoryMessageEl: document.getElementById('victory-message'),
+      continueLevelBtn: document.getElementById('btn-continue-level'),
+      replayLevelBtn: document.getElementById('btn-replay-level'),
       loopBtnLabelEl: document.getElementById('loop-btn-label'),
       fpsReadoutEl: document.getElementById('fps-readout'),
       gameplayHud: {
