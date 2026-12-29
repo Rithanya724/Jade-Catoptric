@@ -16,6 +16,7 @@
       canvasEl,
       toggleLoopBtn: document.getElementById('btn-toggle-loop'),
       toggleBeamBtn: document.getElementById('btn-toggle-beam'),
+      toggleSoundBtn: document.getElementById('btn-toggle-sound'),
       restartBtn: document.getElementById('btn-restart'),
       victoryOverlayEl: document.getElementById('victory-overlay'),
       victoryEyebrowEl: document.getElementById('victory-eyebrow'),

@@ -69,6 +69,7 @@
 
       this._boundTogglePause = this.togglePause.bind(this);
       this._boundToggleBeam = this.toggleBeam.bind(this);
+      this._boundToggleSound = this.toggleSound.bind(this);
       this._boundRestart = this.restart.bind(this);
       this._boundContinueLevel = this.continueToLevelTwo.bind(this);
       this._boundReplayLevel = this.restart.bind(this);
@@ -96,6 +97,11 @@
       this.loop.pause();
       this._syncLoopUi(true);
       this._syncHud();
+    }
+
+    toggleSound() {
+      this.catoptric.setSoundMuted(!this.catoptric.soundMuted);
+      this._syncSoundUi();
     }
 
     resume() {
@@ -154,6 +160,7 @@
         if (this.currentLevel === 2 && this.catoptric.player.health <= 0) {
           this.state = 'failed';
           this.catoptric.finish();
+          this.catoptric.playFeedback('defeat');
         } else if (
           this.catoptric.activatedCount === this.catoptric.receivers.length &&
           this.catoptric.lastTrace &&
@@ -161,10 +168,12 @@
         ) {
           this.state = 'complete';
           this.catoptric.finish();
+          this.catoptric.playFeedback('victory');
           this._showVictory();
         } else if (this.timeRemaining <= 0) {
           this.state = 'failed';
           this.catoptric.finish();
+          this.catoptric.playFeedback('defeat');
         }
       }
 
@@ -287,6 +296,17 @@
       if (this.elements.restartBtn) {
         this.elements.restartBtn.disabled = false;
       }
+      this._syncSoundUi();
+    }
+
+    _syncSoundUi() {
+      const button = this.elements.toggleSoundBtn;
+      if (!button) {
+        return;
+      }
+      const muted = this.catoptric.soundMuted;
+      button.textContent = muted ? 'Sound: Off' : 'Sound: On';
+      button.setAttribute('aria-pressed', String(muted));
     }
 
     _showVictory() {
@@ -517,6 +537,9 @@
       if (this.elements.toggleBeamBtn) {
         this.elements.toggleBeamBtn.addEventListener('click', this._boundToggleBeam);
       }
+      if (this.elements.toggleSoundBtn) {
+        this.elements.toggleSoundBtn.addEventListener('click', this._boundToggleSound);
+      }
       if (this.elements.restartBtn) {
         this.elements.restartBtn.addEventListener('click', this._boundRestart);
       }
@@ -536,6 +559,9 @@
       }
       if (this.elements.toggleBeamBtn) {
         this.elements.toggleBeamBtn.removeEventListener('click', this._boundToggleBeam);
+      }
+      if (this.elements.toggleSoundBtn) {
+        this.elements.toggleSoundBtn.removeEventListener('click', this._boundToggleSound);
       }
       if (this.elements.restartBtn) {
         this.elements.restartBtn.removeEventListener('click', this._boundRestart);

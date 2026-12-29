@@ -1,6 +1,6 @@
 # Jade Catoptric
 
-Phases 4–17 of **Jade Catoptric**: an introductory, timed two-node solar trial and a playable advanced imperial terrace. Level II adds narrow jade-inlaid paths, carved stone structures, four connected relay nodes, four receivers, a three-second delayed shadow hazard, cracking counterweights, limited jade-spring energy recovery, and solid-object collision while preserving Level I's palette and garden architecture.
+Phases 4–18 of **Jade Catoptric**: an introductory, timed two-node solar trial and a playable advanced imperial terrace. Level II adds narrow jade-inlaid paths, carved stone structures, four connected relay nodes, four receivers, a three-second delayed shadow hazard, cracking counterweights, limited jade-spring energy recovery, solid-object collision, procedural ambient music, and contextual sound/visual feedback while preserving Level I's palette and garden architecture.
 
 ## Project Structure
 
@@ -29,7 +29,7 @@ jade catoptric/
 
 ## Running Locally
 
-Open `index.html` directly in a browser, or serve the folder over HTTP:
+Open `index.html` directly in a browser, or serve the folder over HTTP. Sound and ambient music begin after the first player interaction and can be muted from the HUD:
 
 ```bash
 python -m http.server 8000

@@ -32,6 +32,9 @@
       this.shadow = null;
       this._shadowHitCooldown = 0;
       this._damageFlash = 0;
+      this._previousReflectorHitCount = 0;
+      this._nextFootstepAt = 0;
+      this._nextTiltSoundAt = 0;
       this.tutorialMarker = {
         x: config.PLAYER.SPAWN_X + 56,
         y: config.PLAYER.SPAWN_Y
@@ -46,6 +49,12 @@
       this.visualTime = 0;
       this.lastTrace = null;
       this.audioContext = null;
+      this.masterGain = null;
+      this.musicOscillators = [];
+      this.soundMuted = false;
+      this._nextFootstepAt = 0;
+      this._nextTiltSoundAt = 0;
+      this._previousReflectorHitCount = 0;
       this._drag = null;
       this._boundPointerDown = this._handlePointerDown.bind(this);
       this._boundPointerMove = this._handlePointerMove.bind(this);
@@ -110,6 +119,7 @@
       ) {
         this._movementKeys.add(event.code);
         this._moveDestination = null;
+        this._ensureAudio();
         return true;
       }
       if (event.code === 'Space') {
@@ -196,7 +206,8 @@
       this.counterweights = (this.levelConfig.COUNTERWEIGHTS || []).map(counterweight => ({
         ...counterweight,
         stress: 0,
-        broken: false
+        broken: false,
+        crackStage: 0
       }));
       this.energyWells = (this.levelConfig.ENERGY_WELLS || []).map(well => ({
         ...well,
@@ -226,6 +237,8 @@
       if (this.shutterOpen) {
         this._ensureAudio();
       }
+      this._playTone(this.shutterOpen ? 520 : 330, 0.14, 'sine', 0.045);
+      this._playTone(this.shutterOpen ? 520 : 330, 0.14, 'sine', 0.045);
       this.lastTrace = this._traceBeams();
       this._advanceTutorial(this.lastTrace);
       return true;
@@ -247,6 +260,11 @@
       const trace = this._traceBeams();
       this.lastTrace = trace;
       this._advanceTutorial(trace);
+      const reflectorHitCount = trace.reflectorHits.filter(Boolean).length;
+      if (this.shutterOpen && reflectorHitCount > this._previousReflectorHitCount) {
+        this._playTone(590 + reflectorHitCount * 75, 0.11, 'sine', 0.035);
+      }
+      this._previousReflectorHitCount = reflectorHitCount;
 
       if (this.finished) {
         return;
@@ -315,6 +333,28 @@
       this.shutterOpen = false;
     }
 
+    setSoundMuted(muted) {
+      this.soundMuted = Boolean(muted);
+      this._ensureAudio();
+      if (this.masterGain) {
+        this.masterGain.gain.setTargetAtTime(
+          this.soundMuted ? 0 : 0.65,
+          this.audioContext.currentTime,
+          0.04
+        );
+      }
+    }
+
+    playFeedback(kind) {
+      const cues = {
+        victory: [[660, 0], [830, 0.16], [990, 0.32]],
+        defeat: [[260, 0], [180, 0.18], [110, 0.36]]
+      };
+      for (const [frequency, delay] of cues[kind] || []) {
+        this._playTone(frequency, 0.32, kind === 'victory' ? 'sine' : 'triangle', 0.06, delay);
+      }
+    }
+
     reset() {
       if (this._drag && this.canvas.hasPointerCapture(this._drag.pointerId)) {
         this.canvas.releasePointerCapture(this._drag.pointerId);
@@ -334,6 +374,7 @@
       this.shadow = null;
       this._shadowHitCooldown = 0;
       this._damageFlash = 0;
+      this._previousReflectorHitCount = 0;
       this.energy = this.levelConfig.GAMEPLAY.ENERGY_CAPACITY;
       this.shutterOpen = false;
       this.finished = false;
@@ -353,6 +394,7 @@
       for (const counterweight of this.counterweights) {
         counterweight.stress = 0;
         counterweight.broken = false;
+        counterweight.crackStage = 0;
       }
       for (const well of this.energyWells) {
         well.cooldown = 0;
@@ -377,6 +419,10 @@
     _tiltSelected(delta) {
       const reflector = this.reflectors[this.selectedIndex];
       reflector.tilt = Math.max(-0.73, Math.min(0.73, reflector.tilt + delta));
+      if (this.visualTime >= this._nextTiltSoundAt) {
+        this._playTone(380 + Math.abs(reflector.tilt) * 120, 0.07, 'triangle', 0.025);
+        this._nextTiltSoundAt = this.visualTime + 0.08;
+      }
     }
 
     _updatePlayer(dt) {
@@ -385,6 +431,8 @@
       let vertical = Number(this._movementKeys.has('KeyS')) -
         Number(this._movementKeys.has('KeyW'));
       const player = this.player;
+      const previousX = player.x;
+      const previousY = player.y;
       const speed = this.config.PLAYER.MOVE_SPEED;
       if (!horizontal && !vertical && this._moveDestination) {
         horizontal = this._moveDestination.x - player.x;
@@ -446,6 +494,13 @@
       ) {
         this.hasPlayerMoved = true;
       }
+      if (
+        Math.hypot(player.x - previousX, player.y - previousY) > 0.15 &&
+        this.visualTime >= this._nextFootstepAt
+      ) {
+        this._playTone(145 + (Math.floor(this.visualTime * 2) % 3) * 18, 0.055, 'triangle', 0.018);
+        this._nextFootstepAt = this.visualTime + 0.34;
+      }
 
       if (
         this.levelId === 1 &&
@@ -504,6 +559,7 @@
         return;
       }
 
+      this._ensureAudio();
       const point = this.viewport.screenToWorld(event.clientX, event.clientY);
       let nearestIndex = -1;
       let nearestDistance = 48;
@@ -533,6 +589,7 @@
       }
 
       event.preventDefault();
+      this._ensureAudio();
       this.selectedIndex = nearestIndex;
       const reflector = this.reflectors[nearestIndex];
       this._drag = {
@@ -568,6 +625,10 @@
         }
       }
       reflector.tilt = Math.max(-0.73, Math.min(0.73, this._drag.startTilt + delta));
+      if (this.visualTime >= this._nextTiltSoundAt) {
+        this._playTone(380 + Math.abs(reflector.tilt) * 120, 0.07, 'triangle', 0.025);
+        this._nextTiltSoundAt = this.visualTime + 0.08;
+      }
     }
 
     _handlePointerUp(event) {
@@ -821,8 +882,16 @@
           counterweight.stress = Math.max(0, counterweight.stress - dt * 0.35);
         }
 
+        const crackStage = Math.floor(
+          (counterweight.stress / counterweight.COLLAPSE_SECONDS) * 4
+        );
+        if (crackStage > counterweight.crackStage) {
+          this._playTone(225 - crackStage * 22, 0.13, 'triangle', 0.035);
+        }
+        counterweight.crackStage = crackStage;
         if (counterweight.stress >= counterweight.COLLAPSE_SECONDS) {
           counterweight.broken = true;
+          this._playTone(105, 0.42, 'sawtooth', 0.065);
           if (distance <= counterweight.DANGER_RADIUS) {
             this.player.health = Math.max(0, this.player.health - 1);
             this._damageFlash = 0.7;
@@ -916,6 +985,7 @@
         well.cooldown = well.COOLDOWN_SECONDS;
         this.resourceFeedback = `${well.label} +${well.ENERGY}% energy`;
         this.resourceFeedbackTime = 2.2;
+        this._playTone(680, 0.24, 'sine', 0.045);
       }
     }
 
@@ -1063,6 +1133,7 @@
         this.player.health = Math.max(0, this.player.health - 1);
         this._shadowHitCooldown = hazard.HIT_COOLDOWN_SECONDS;
         this._damageFlash = 0.7;
+        this._playTone(95, 0.31, 'sawtooth', 0.06);
       }
     }
 
@@ -1216,10 +1287,51 @@
       }
       if (!this.audioContext) {
         this.audioContext = new AudioContextConstructor();
+        this.masterGain = this.audioContext.createGain();
+        this.masterGain.gain.value = this.soundMuted ? 0 : 0.65;
+        this.masterGain.connect(this.audioContext.destination);
+
+        const musicGain = this.audioContext.createGain();
+        musicGain.gain.value = 0.022;
+        musicGain.connect(this.masterGain);
+        for (const [frequency, type, volume] of [
+          [110, 'sine', 0.55],
+          [164.81, 'triangle', 0.2]
+        ]) {
+          const oscillator = this.audioContext.createOscillator();
+          const voiceGain = this.audioContext.createGain();
+          oscillator.type = type;
+          oscillator.frequency.value = frequency;
+          voiceGain.gain.value = volume;
+          oscillator.connect(voiceGain);
+          voiceGain.connect(musicGain);
+          oscillator.start();
+          this.musicOscillators.push(oscillator);
+        }
       }
       if (this.audioContext.state === 'suspended') {
         this.audioContext.resume();
       }
+    }
+
+    _playTone(frequency, duration, type = 'sine', volume = 0.04, delay = 0) {
+      this._ensureAudio();
+      if (!this.audioContext || this.audioContext.state !== 'running') {
+        return;
+      }
+
+      const start = this.audioContext.currentTime + delay;
+      const oscillator = this.audioContext.createOscillator();
+      const gain = this.audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(this.masterGain);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.01);
     }
 
     _playActivationTone(activationNumber) {
@@ -1237,7 +1349,7 @@
       gain.gain.exponentialRampToValueAtTime(0.11, now + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
       oscillator.connect(gain);
-      gain.connect(this.audioContext.destination);
+      gain.connect(this.masterGain);
       oscillator.start(now);
       oscillator.stop(now + 0.43);
     }
