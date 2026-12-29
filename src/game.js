@@ -824,7 +824,7 @@
         this.restart();
         return;
       }
-      if (event.code === 'KeyP') {
+      if (event.code === 'KeyP' || event.code === 'Escape') {
         event.preventDefault();
         this.togglePause();
       }
